@@ -1,0 +1,717 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>目標星級教育中心 - 試後跟進助手</title>
+    <!-- 引入 Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- 引入 Google Fonts (Noto Sans TC & Inter) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+    <!-- 引入 Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['"Noto Sans TC"', 'Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        brand: {
+                            50: '#eff6ff',
+                            100: '#dbeafe',
+                            500: '#3b82f6',
+                            600: '#1d4ed8', // 專業深藍
+                            700: '#1e40af',
+                            900: '#1e3a8a',
+                        },
+                        star: {
+                            400: '#facc15',
+                            500: '#eab308', // 星級金黃
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* 自訂錄音呼吸燈動畫 */
+        @keyframes pulse-ring {
+            0% { transform: scale(0.8); opacity: 0.8; }
+            80%, 100% { transform: scale(1.6); opacity: 0; }
+        }
+        .recording-ring {
+            animation: pulse-ring 1.5s cubic-bezier(0.215, 0.61, 0.355, 1) infinite;
+        }
+        /* 隱藏捲軸但保留捲動功能 */
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 antialiased min-h-screen flex flex-col">
+
+    <!-- 頂部導覽列 -->
+    <header class="bg-gradient-to-r from-brand-700 to-brand-900 text-white shadow-md sticky top-0 z-30">
+        <div class="max-w-3xl mx-auto px-4 py-3.5 flex items-center justify-between">
+            <div class="flex items-center space-x-2.5">
+                <div class="bg-star-400 text-brand-900 p-1.5 rounded-xl shadow-sm">
+                    <i data-lucide="star" class="w-6 h-6 fill-current"></i>
+                </div>
+                <div>
+                    <h1 class="font-bold text-lg tracking-wide leading-tight">目標星級教育中心</h1>
+                    <p class="text-xs text-brand-100 font-medium">試後跟進語音轉 WhatsApp 助手</p>
+                </div>
+            </div>
+            <button id="toggleApiBtn" class="text-xs bg-white/10 hover:bg-white/20 text-white px-3 py-1.5 rounded-lg flex items-center gap-1.5 transition">
+                <i data-lucide="key" class="w-3.5 h-3.5"></i>
+                <span class="hidden sm:inline">API 設定</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- API Key 設定抽屜 (預設隱藏，可按需展開) -->
+    <div id="apiSection" class="hidden bg-amber-50 border-b border-amber-200 px-4 py-3 transition-all">
+        <div class="max-w-3xl mx-auto flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="flex-1">
+                <label for="customApiKey" class="block text-xs font-bold text-amber-900 mb-1">
+                    自訂 Google Gemini API Key (如系統未自動提供請在此輸入，資料僅儲存在您的瀏覽器)
+                </label>
+                <div class="flex gap-2">
+                    <input type="password" id="customApiKey" placeholder="AIzaSy..." class="flex-1 text-sm px-3 py-1.5 rounded-lg border border-amber-300 bg-white focus:outline-none focus:ring-2 focus:ring-amber-500">
+                    <button id="saveApiBtn" class="bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold px-4 py-1.5 rounded-lg transition">
+                        儲存
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 主內容區 -->
+    <main class="flex-1 max-w-3xl w-full mx-auto px-4 py-6 space-y-6">
+
+        <!-- 步驟 1：選填資料區 -->
+        <section class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-5">
+            <div class="flex items-center justify-between mb-4">
+                <div class="flex items-center gap-2">
+                    <span class="bg-brand-100 text-brand-700 font-bold text-xs w-6 h-6 rounded-full flex items-center justify-center">1</span>
+                    <h2 class="font-bold text-base text-slate-800">基本資料 <span class="text-xs font-normal text-slate-500">(全為選填，未填寫將嘗試從錄音自動分析)</span></h2>
+                </div>
+                <button id="clearFieldsBtn" class="text-xs text-slate-400 hover:text-slate-600 flex items-center gap-1 transition">
+                    <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i> 清空
+                </button>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3.5">
+                <!-- 導師名稱 -->
+                <div>
+                    <label for="tutorName" class="block text-xs font-semibold text-slate-600 mb-1">導師名稱 (方便家長跟進)</label>
+                    <div class="relative">
+                        <i data-lucide="user-check" class="w-4 h-4 text-slate-400 absolute left-3 top-2.5"></i>
+                        <input type="text" id="tutorName" placeholder="例：Dr. Leung / Miss Chan" class="w-full pl-9 pr-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-500 transition">
+                    </div>
+                </div>
+
+                <!-- 學生名稱 -->
+                <div>
+                    <label for="studentName" class="block text-xs font-semibold text-slate-600 mb-1">學生名稱</label>
+                    <div class="relative">
+                        <i data-lucide="graduation-cap" class="w-4 h-4 text-slate-400 absolute left-3 top-2.5"></i>
+                        <input type="text" id="studentName" placeholder="例：柯苡琛" class="w-full pl-9 pr-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-500 transition">
+                    </div>
+                </div>
+
+                <!-- 學校名稱 -->
+                <div>
+                    <label for="schoolName" class="block text-xs font-semibold text-slate-600 mb-1">就讀學校</label>
+                    <div class="relative">
+                        <i data-lucide="school" class="w-4 h-4 text-slate-400 absolute left-3 top-2.5"></i>
+                        <input type="text" id="schoolName" placeholder="例：某某小學" class="w-full pl-9 pr-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-500 transition">
+                    </div>
+                </div>
+
+                <!-- 考試科目 -->
+                <div>
+                    <label for="subjectName" class="block text-xs font-semibold text-slate-600 mb-1">考試科目</label>
+                    <div class="relative">
+                        <i data-lucide="book-open" class="w-4 h-4 text-slate-400 absolute left-3 top-2.5"></i>
+                        <input type="text" id="subjectName" list="subjectSuggestions" placeholder="例：數學 / 中文 / 英文" class="w-full pl-9 pr-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-500 transition">
+                        <datalist id="subjectSuggestions">
+                            <option value="中文">
+                            <option value="英文">
+                            <option value="數學">
+                            <option value="常識">
+                            <option value="科學">
+                        </datalist>
+                    </div>
+                </div>
+
+                <!-- 考試月份 -->
+                <div class="sm:col-span-2 md:col-span-2">
+                    <label for="examMonth" class="block text-xs font-semibold text-slate-600 mb-1">考試月份 / 評估名稱</label>
+                    <div class="relative">
+                        <i data-lucide="calendar" class="w-4 h-4 text-slate-400 absolute left-3 top-2.5"></i>
+                        <input type="text" id="examMonth" placeholder="例：2026年11月 / 上學期期考" class="w-full pl-9 pr-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-500 transition">
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 步驟 2：語音錄製與補充說明區 -->
+        <section class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-5">
+            <div class="flex items-center justify-between mb-3">
+                <div class="flex items-center gap-2">
+                    <span class="bg-brand-100 text-brand-700 font-bold text-xs w-6 h-6 rounded-full flex items-center justify-center">2</span>
+                    <h2 class="font-bold text-base text-slate-800">口頭描述試卷情況</h2>
+                </div>
+                <span id="recordingStatusBadge" class="text-xs font-medium px-2.5 py-1 rounded-full bg-slate-100 text-slate-500">
+                    準備就緒
+                </span>
+            </div>
+
+            <!-- 錄音提示小錦囊 -->
+            <div class="bg-brand-50/70 border border-brand-100 rounded-xl p-3.5 mb-5 text-xs text-brand-900 space-y-1.5">
+                <p class="font-bold flex items-center gap-1.5 text-brand-700">
+                    <i data-lucide="lightbulb" class="w-4 h-4 text-star-500"></i> 錄音小貼士（可直接用廣東話自然講述）：
+                </p>
+                <ul class="list-disc list-inside space-y-1 text-slate-700 pl-1">
+                    <li><b>分數與對比：</b>今次分數（如 73分）、對比上次進步定退步、試卷整體難度。</li>
+                    <li><b>試卷分析：</b>各部分得分或主要失分題目（是「唔識做」定「大意/心急/睇錯題目」？）。</li>
+                    <li><b>教學跟進（重要）：</b>導師打算<b>點樣調整教學/幫學生改善</b>（如加強操練邊類題目、訓練專注力），並希望<b>家長點樣配合</b>。</li>
+                </ul>
+            </div>
+
+            <!-- 錄音控制核心區 -->
+            <div class="flex flex-col items-center justify-center py-4 bg-slate-50 rounded-2xl border border-dashed border-slate-300">
+                <div class="relative flex items-center justify-center mb-3">
+                    <!-- 錄音時的波紋動畫 -->
+                    <div id="pulseRing" class="hidden absolute w-20 h-20 rounded-full bg-red-400 recording-ring"></div>
+                    
+                    <button id="recordBtn" type="button" class="relative z-10 w-20 h-20 rounded-full bg-brand-600 hover:bg-brand-700 active:scale-95 text-white shadow-lg flex flex-col items-center justify-center transition-all focus:outline-none">
+                        <i id="recordIcon" data-lucide="mic" class="w-8 h-8"></i>
+                    </button>
+                </div>
+
+                <div id="timerDisplay" class="font-mono text-xl font-bold text-slate-700 mb-1">00:00</div>
+                <p id="recordInstruction" class="text-xs text-slate-500 font-medium">點擊上方藍色按鈕開始錄音</p>
+
+                <!-- 錄音完成後的播放器與重錄按鈕 -->
+                <div id="audioPreviewBox" class="hidden w-full max-w-md px-4 mt-4 pt-4 border-t border-slate-200 flex flex-col items-center gap-3">
+                    <audio id="audioPlayer" controls class="w-full h-10 rounded-lg"></audio>
+                    <div class="flex items-center gap-2">
+                        <button id="reRecordBtn" type="button" class="text-xs font-semibold text-red-600 hover:bg-red-50 px-3 py-1.5 rounded-lg border border-red-200 flex items-center gap-1 transition">
+                            <i data-lucide="trash-2" class="w-3.5 h-3.5"></i> 刪除並重新錄音
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 額外文字補充 / 備用輸入框 -->
+            <div class="mt-4">
+                <label for="extraNotes" class="block text-xs font-semibold text-slate-600 mb-1">
+                    文字補充 <span class="font-normal text-slate-400">(選填：如不方便錄音，或想補充特定題號/分數細節，可直接在此輸入)</span>
+                </label>
+                <textarea id="extraNotes" rows="2" placeholder="例：第14、15題分數加減大意錯；平時上堂做數好快但容易分心，下次考前會同佢操多兩份模擬卷..." class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-500 transition"></textarea>
+            </div>
+
+            <!-- 生成按鈕 -->
+            <div class="mt-5">
+                <button id="generateBtn" type="button" class="w-full py-3.5 px-6 bg-gradient-to-r from-brand-600 to-brand-700 hover:from-brand-700 hover:to-brand-800 active:scale-[0.99] text-white font-bold text-base rounded-xl shadow-md hover:shadow-lg flex items-center justify-center gap-2 transition-all disabled:opacity-50 disabled:cursor-not-allowed">
+                    <i data-lucide="sparkles" class="w-5 h-5 text-star-400"></i>
+                    <span>AI 分析錄音並生成 WhatsApp 訊息</span>
+                </button>
+            </div>
+        </section>
+
+        <!-- 步驟 3：AI 生成結果區 -->
+        <section id="resultSection" class="hidden bg-white rounded-2xl shadow-md border border-emerald-200 overflow-hidden transition-all">
+            <div class="bg-emerald-600 text-white px-5 py-3.5 flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                    <i data-lucide="message-circle" class="w-5 h-5"></i>
+                    <h2 class="font-bold text-base">WhatsApp 家長跟進訊息預覽</h2>
+                </div>
+                <span class="text-xs bg-emerald-700/80 px-2.5 py-1 rounded-full">可直接修改文字</span>
+            </div>
+
+            <div class="p-5 space-y-4">
+                <!-- 模擬 WhatsApp 氣泡背景框 -->
+                <div class="bg-[#EFEAE2] p-4 rounded-2xl border border-stone-200 relative">
+                    <div class="bg-[#D9FDD3] text-slate-800 rounded-2xl rounded-tr-none p-4 shadow-sm border border-emerald-200/60">
+                        <textarea id="outputMessage" rows="16" class="w-full bg-transparent text-sm leading-relaxed focus:outline-none resize-y font-sans text-slate-800"></textarea>
+                        <div class="text-right mt-1">
+                            <span class="text-[11px] text-slate-500">目標星級教育中心 • 準備發送 ✓✓</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 操作按鈕列 -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                    <button id="copyBtn" type="button" class="py-3 px-4 bg-slate-800 hover:bg-slate-900 active:scale-[0.98] text-white font-bold text-sm rounded-xl shadow flex items-center justify-center gap-2 transition">
+                        <i data-lucide="copy" class="w-4 h-4"></i>
+                        <span>一鍵複製訊息</span>
+                    </button>
+                    <button id="whatsappShareBtn" type="button" class="py-3 px-4 bg-[#25D366] hover:bg-[#20bd5a] active:scale-[0.98] text-white font-bold text-sm rounded-xl shadow flex items-center justify-center gap-2 transition">
+                        <i data-lucide="send" class="w-4 h-4"></i>
+                        <span>直接開啟 WhatsApp 傳送</span>
+                    </button>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- 頁尾 -->
+    <footer class="text-center py-6 text-xs text-slate-400">
+        <p>© 目標星級教育中心 (Target Star Education Centre) • 內部教學支援系統</p>
+    </footer>
+
+    <!-- 自訂提示訊息 Toast / Modal (取代 alert) -->
+    <div id="toastContainer" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 flex flex-col gap-2 pointer-events-none w-11/12 max-w-md"></div>
+
+    <!-- Loading 遮罩 -->
+    <div id="loadingOverlay" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex flex-col items-center justify-center p-4">
+        <div class="bg-white rounded-2xl p-6 max-w-sm w-full shadow-2xl flex flex-col items-center text-center space-y-4">
+            <div class="w-12 h-12 border-4 border-brand-100 border-t-brand-600 rounded-full animate-spin"></div>
+            <div>
+                <h3 class="font-bold text-slate-800 text-base">AI 導師助理正在整理報告...</h3>
+                <p class="text-xs text-slate-500 mt-1">正在聆聽錄音、分析失分原因並撰寫專業家長建議，請稍候約 5-10 秒。</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 初始化 Lucide 圖示
+        lucide.createIcons();
+
+        // 狀態變數
+        let mediaRecorder = null;
+        let audioChunks = [];
+        let audioBlob = null;
+        let audioMimeType = '';
+        let isRecording = false;
+        let timerInterval = null;
+        let secondsElapsed = 0;
+
+        // DOM 元素
+        const toggleApiBtn = document.getElementById('toggleApiBtn');
+        const apiSection = document.getElementById('apiSection');
+        const customApiKeyInput = document.getElementById('customApiKey');
+        const saveApiBtn = document.getElementById('saveApiBtn');
+
+        const tutorNameInput = document.getElementById('tutorName');
+        const studentNameInput = document.getElementById('studentName');
+        const schoolNameInput = document.getElementById('schoolName');
+        const subjectNameInput = document.getElementById('subjectName');
+        const examMonthInput = document.getElementById('examMonth');
+        const clearFieldsBtn = document.getElementById('clearFieldsBtn');
+
+        const recordBtn = document.getElementById('recordBtn');
+        const recordIcon = document.getElementById('recordIcon');
+        const pulseRing = document.getElementById('pulseRing');
+        const timerDisplay = document.getElementById('timerDisplay');
+        const recordInstruction = document.getElementById('recordInstruction');
+        const recordingStatusBadge = document.getElementById('recordingStatusBadge');
+        const audioPreviewBox = document.getElementById('audioPreviewBox');
+        const audioPlayer = document.getElementById('audioPlayer');
+        const reRecordBtn = document.getElementById('reRecordBtn');
+        const extraNotesInput = document.getElementById('extraNotes');
+
+        const generateBtn = document.getElementById('generateBtn');
+        const resultSection = document.getElementById('resultSection');
+        const outputMessage = document.getElementById('outputMessage');
+        const copyBtn = document.getElementById('copyBtn');
+        const whatsappShareBtn = document.getElementById('whatsappShareBtn');
+        const loadingOverlay = document.getElementById('loadingOverlay');
+
+        // 載入儲存的設定 (如導師名稱與自訂 API Key)
+        window.addEventListener('DOMContentLoaded', () => {
+            const savedTutor = localStorage.getItem('tsec_tutor_name');
+            if (savedTutor) tutorNameInput.value = savedTutor;
+
+            const savedApiKey = localStorage.getItem('tsec_gemini_api_key');
+            if (savedApiKey) customApiKeyInput.value = savedApiKey;
+        });
+
+        // 儲存導師名稱方便下次使用
+        tutorNameInput.addEventListener('change', () => {
+            localStorage.setItem('tsec_tutor_name', tutorNameInput.value.trim());
+        });
+
+        // API Key 抽屜開關與儲存
+        toggleApiBtn.addEventListener('click', () => {
+            apiSection.classList.toggle('hidden');
+        });
+
+        saveApiBtn.addEventListener('click', () => {
+            const key = customApiKeyInput.value.trim();
+            localStorage.setItem('tsec_gemini_api_key', key);
+            apiSection.classList.add('hidden');
+            showToast(key ? '已儲存自訂 API Key！' : '已清除自訂 API Key，將使用系統預設設定。', 'success');
+        });
+
+        // 清空選填資料 (保留導師名稱)
+        clearFieldsBtn.addEventListener('click', () => {
+            studentNameInput.value = '';
+            schoolNameInput.value = '';
+            subjectNameInput.value = '';
+            examMonthInput.value = '';
+            showToast('已清空學生與考試資料', 'info');
+        });
+
+        // 顯示自訂 Toast 通知
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toastContainer');
+            const toast = document.createElement('div');
+            
+            const colors = {
+                success: 'bg-emerald-800 text-white border-emerald-600',
+                error: 'bg-red-800 text-white border-red-600',
+                info: 'bg-slate-800 text-white border-slate-600'
+            };
+
+            toast.className = `${colors[type] || colors.info} border px-4 py-3 rounded-xl shadow-lg text-sm font-medium flex items-center justify-between transition-all duration-300 transform translate-y-2 opacity-0`;
+            toast.innerHTML = `<span>${message}</span>`;
+            
+            container.appendChild(toast);
+            
+            // 觸發動畫
+            requestAnimationFrame(() => {
+                toast.classList.remove('translate-y-2', 'opacity-0');
+            });
+
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-y-2');
+                setTimeout(() => toast.remove(), 300);
+            }, 3500);
+        }
+
+        // 格式化計時器
+        function formatTime(seconds) {
+            const mins = Math.floor(seconds / 60).toString().padStart(2, '0');
+            const secs = (seconds % 60).toString().padStart(2, '0');
+            return `${mins}:${secs}`;
+        }
+
+        // 獲取瀏覽器支援的最佳錄音格式 (兼容 iOS Safari 與 Chrome/Android)
+        function getSupportedMimeType() {
+            const types = [
+                'audio/webm;codecs=opus',
+                'audio/webm',
+                'audio/mp4',
+                'audio/aac',
+                'audio/ogg;codecs=opus'
+            ];
+            for (const type of types) {
+                if (MediaRecorder.isTypeSupported(type)) {
+                    return type;
+                }
+            }
+            return ''; // 交由瀏覽器預設
+        }
+
+        // 錄音按鈕點擊事件
+        recordBtn.addEventListener('click', async () => {
+            if (!isRecording) {
+                await startRecording();
+            } else {
+                stopRecording();
+            }
+        });
+
+        // 開始錄音
+        async function startRecording() {
+            try {
+                const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                const mimeType = getSupportedMimeType();
+                const options = mimeType ? { mimeType } : {};
+                
+                mediaRecorder = new MediaRecorder(stream, options);
+                audioMimeType = mediaRecorder.mimeType || mimeType || 'audio/webm';
+                audioChunks = [];
+
+                mediaRecorder.ondataavailable = (event) => {
+                    if (event.data.size > 0) {
+                        audioChunks.push(event.data);
+                    }
+                };
+
+                mediaRecorder.onstop = () => {
+                    audioBlob = new Blob(audioChunks, { type: audioMimeType });
+                    const audioUrl = URL.createObjectURL(audioBlob);
+                    audioPlayer.src = audioUrl;
+                    audioPreviewBox.classList.remove('hidden');
+                    
+                    // 停止所有麥克風軌道以釋放資源
+                    stream.getTracks().forEach(track => track.stop());
+                };
+
+                mediaRecorder.start();
+                isRecording = true;
+
+                // 更新 UI 狀態
+                recordBtn.classList.remove('bg-brand-600', 'hover:bg-brand-700');
+                recordBtn.classList.add('bg-red-600', 'hover:bg-red-700');
+                recordIcon.setAttribute('data-lucide', 'square');
+                lucide.createIcons();
+                
+                pulseRing.classList.remove('hidden');
+                audioPreviewBox.classList.add('hidden');
+                recordingStatusBadge.textContent = '錄音中...';
+                recordingStatusBadge.className = 'text-xs font-bold px-2.5 py-1 rounded-full bg-red-100 text-red-700 animate-pulse';
+                recordInstruction.textContent = '正在錄音，點擊紅色按鈕停止';
+
+                // 啟動計時器
+                secondsElapsed = 0;
+                timerDisplay.textContent = '00:00';
+                timerInterval = setInterval(() => {
+                    secondsElapsed++;
+                    timerDisplay.textContent = formatTime(secondsElapsed);
+                }, 1000);
+
+            } catch (err) {
+                console.error('麥克風啟動失敗:', err);
+                showToast('無法存取麥克風，請確認瀏覽器已允許麥克風權限。', 'error');
+            }
+        }
+
+        // 停止錄音
+        function stopRecording() {
+            if (mediaRecorder && isRecording) {
+                mediaRecorder.stop();
+                isRecording = false;
+                clearInterval(timerInterval);
+
+                // 恢復 UI 狀態
+                recordBtn.classList.remove('bg-red-600', 'hover:bg-red-700');
+                recordBtn.classList.add('bg-brand-600', 'hover:bg-brand-700');
+                recordIcon.setAttribute('data-lucide', 'mic');
+                lucide.createIcons();
+
+                pulseRing.classList.add('hidden');
+                recordingStatusBadge.textContent = '錄音完成';
+                recordingStatusBadge.className = 'text-xs font-bold px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-700';
+                recordInstruction.textContent = '點擊藍色按鈕可重新錄製';
+            }
+        }
+
+        // 刪除重錄按鈕
+        reRecordBtn.addEventListener('click', () => {
+            audioBlob = null;
+            audioChunks = [];
+            audioPlayer.src = '';
+            audioPreviewBox.classList.add('hidden');
+            secondsElapsed = 0;
+            timerDisplay.textContent = '00:00';
+            recordingStatusBadge.textContent = '準備就緒';
+            recordingStatusBadge.className = 'text-xs font-medium px-2.5 py-1 rounded-full bg-slate-100 text-slate-500';
+            recordInstruction.textContent = '點擊上方藍色按鈕開始錄音';
+        });
+
+        // 將 Blob 轉換為 Base64
+        function blobToBase64(blob) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onloadend = () => {
+                    const base64String = reader.result.split(',')[1];
+                    resolve(base64String);
+                };
+                reader.onerror = reject;
+                reader.readAsDataURL(blob);
+            });
+        }
+
+        // 具備指數退避的 Fetch 函式
+        async function fetchWithRetry(url, options, maxRetries = 4) {
+            let delay = 1000;
+            for (let i = 0; i < maxRetries; i++) {
+                try {
+                    const response = await fetch(url, options);
+                    if (!response.ok) {
+                        const errText = await response.text();
+                        throw new Error(`HTTP ${response.status}: ${errText}`);
+                    }
+                    return await response.json();
+                } catch (error) {
+                    if (i === maxRetries - 1) throw error;
+                    await new Promise(res => setTimeout(res, delay));
+                    delay *= 2;
+                }
+            }
+        }
+
+        // 生成 WhatsApp 訊息按鈕點擊事件
+        generateBtn.addEventListener('click', async () => {
+            const extraNotes = extraNotesInput.value.trim();
+
+            if (!audioBlob && !extraNotes) {
+                showToast('請先進行語音錄音，或在文字補充欄輸入試卷情況！', 'error');
+                return;
+            }
+
+            if (isRecording) {
+                stopRecording();
+                // 等待短暫時間確保 audioBlob 已建立
+                await new Promise(res => setTimeout(res, 300));
+            }
+
+            loadingOverlay.classList.remove('hidden');
+
+            try {
+                // 收集表單選填資料
+                const metadata = {
+                    tutorName: tutorNameInput.value.trim(),
+                    studentName: studentNameInput.value.trim(),
+                    schoolName: schoolNameInput.value.trim(),
+                    subjectName: subjectNameInput.value.trim(),
+                    examMonth: examMonthInput.value.trim()
+                };
+
+                // 建構 System Instruction (嚴格遵循教育中心管理層要求與參考格式)
+                const systemPrompt = `你是香港「目標星級教育中心」的資深教學顧問及導師助理。你的任務是聆聽導師口頭描述學生學校考試卷的錄音（及參考文字補充），並整理成一則專業、誠懇、具建設性的 WhatsApp 訊息發送給學生家長。
+
+【核心溝通原則與管理層要求】（必須嚴格遵守）：
+1. **正面承擔與積極態度**：無論學生成績理想或不理想（可對照上一次成績），當問題出現時，導師必須展現以下正面態度：
+   - 1️⃣ **檢討原因**（客觀分析失分主因：是概念未清、題型未熟，還是心急/大意/時間分配問題）
+   - 2️⃣ **調整教學方式**（明確說出導師自己會如何落力跟進，或打算調整哪方面的教學/操練去幫學生）
+   - 3️⃣ **具體改善方法**（提出切實可行的方法改善學生錯處與弱點，目標在下一次考試前完成改善，避免重蹈覆轍）
+2. **平時與臨場落差**：若學生平時補習表現不俗但考試臨場發揮有落差（例如大意失分、分心），需向家長溫和了解情況並溝通，邀請家長在家庭層面給予支持及配合，攜手幫助學生。
+3. **負責任的語氣**：切忌推卸責任或「事後孔明」式指責學生，要讓家長感受到中心與導師非常上心、有計劃地陪伴學生進步。
+4. **語言與格式**：
+   - 使用地道、專業、親切的香港書面語（可保留自然親切的香港教育界用語，避免生硬翻譯腔）。
+   - 適量加入適當的 Emoji（如 🎯、💪、✨、📝、💡 等）增強親切感與鼓勵性，並善用 WhatsApp 粗體符號（*文字*）突出重點。
+   - **資訊顯示規則（極重要）**：
+     基本資料包括：「學生」、「就讀學校」、「年級」（如有提及）、「科目」（可連同分數，如：數學（73分））、「考試月份/評估」、「導師」（必須顯示導師名稱以方便家長跟進，若表單未填則從錄音提取；若錄音亦無提及導師名稱，則在末尾署名「目標星級教育中心 導師團隊」）。
+     **對於「學生名稱、學校名稱、考試科目、考試月份」這幾項資料：若導師在表單沒有填寫，請嘗試從錄音中分析提取；如果表單沒填且錄音中也未能分析出來，請「完全不要」在訊息中顯示該欄位（切勿顯示「未提供」、「不詳」或留白冒號）。**
+
+【參考訊息結構與風格範例】：
+～🎯目標星級教育中心 • 試後跟進🎯～
+學生： 柯苡琛
+學校： 某某小學
+年級： P5
+科目： 數學（73分）
+考試月份： 11月
+導師： Dr. Leung
+
+📋 *試卷表現跟進：*
+（根據錄音內容整理：可以是逐部分/逐題的詳細失分分析，亦可以是整體做卷表現與難度評估，視乎導師錄音內容而定）
+
+💡 *分析及改善方案：*
+1. （針對弱點或失分原因的具體分析）
+2. （導師接下來的教學調整與跟進計劃，例如會加強哪類題型操練、如何在下次考試前改善）
+3. （平時表現 vs 臨場發揮觀察，及需要家長配合/鼓勵的地方）
+
+（結尾加上正面的鼓勵說話，展現對學生的信心！）💪✨
+
+請直接輸出最終可以複製發送的 WhatsApp 訊息內容，不要包含任何額外的開場白或解釋文字。`;
+
+                // 組合 User Prompt
+                let userPromptText = `請根據以下提供的資料與錄音，生成給家長的 WhatsApp 試後跟進訊息：\n\n【導師手動填寫的資料（空白代表未填寫）】：\n`;
+                userPromptText += `- 導師名稱：${metadata.tutorName || '（未填寫，請從錄音分析）'}\n`;
+                userPromptText += `- 學生名稱：${metadata.studentName || '（未填寫，請從錄音分析，若無則隱藏此欄）'}\n`;
+                userPromptText += `- 學校名稱：${metadata.schoolName || '（未填寫，請從錄音分析，若無則隱藏此欄）'}\n`;
+                userPromptText += `- 考試科目：${metadata.subjectName || '（未填寫，請從錄音分析，若無則隱藏此欄）'}\n`;
+                userPromptText += `- 考試月份：${metadata.examMonth || '（未填寫，請從錄音分析，若無則隱藏此欄）'}\n`;
+
+                if (extraNotes) {
+                    userPromptText += `\n【導師額外文字補充】：\n${extraNotes}\n`;
+                }
+
+                const parts = [{ text: userPromptText }];
+
+                // 如果有錄音，加入 inlineData
+                if (audioBlob) {
+                    const base64Audio = await blobToBase64(audioBlob);
+                    // 清理 mimeType 參數 (例如移除 ;codecs=opus 以確保 API 穩定識別)
+                    const cleanMimeType = audioMimeType.split(';')[0] || 'audio/webm';
+                    parts.push({
+                        inlineData: {
+                            mimeType: cleanMimeType,
+                            data: base64Audio
+                        }
+                    });
+                }
+
+                // 取得 API Key (優先使用用戶輸入的，否則留空交由環境提供)
+                const apiKey = customApiKeyInput.value.trim() || "";
+                const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+
+                const payload = {
+                    contents: [{ role: 'user', parts: parts }],
+                    systemInstruction: {
+                        parts: [{ text: systemPrompt }]
+                    }
+                };
+
+                const result = await fetchWithRetry(apiUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+
+                const generatedText = result?.candidates?.[0]?.content?.parts?.[0]?.text;
+
+                if (!generatedText) {
+                    throw new Error('AI 未能回傳有效內容，請重試。');
+                }
+
+                // 顯示結果
+                outputMessage.value = generatedText.trim();
+                resultSection.classList.remove('hidden');
+                resultSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                showToast('WhatsApp 跟進訊息已成功生成！', 'success');
+
+            } catch (error) {
+                console.error('生成失敗:', error);
+                let errorMsg = '生成訊息時發生錯誤，請檢查網絡連線或 API Key 設定。';
+                if (error.message.includes('400') || error.message.includes('403')) {
+                    errorMsg = 'API Key 無效或未設定，請點擊右上角「API 設定」輸入有效的 Gemini API Key。';
+                    apiSection.classList.remove('hidden');
+                }
+                showToast(errorMsg, 'error');
+            } finally {
+                loadingOverlay.classList.add('hidden');
+            }
+        });
+
+        // 一鍵複製功能 (使用相容性最高的 execCommand 並備援 clipboard API)
+        copyBtn.addEventListener('click', () => {
+            const textToCopy = outputMessage.value;
+            if (!textToCopy) return;
+
+            outputMessage.select();
+            outputMessage.setSelectionRange(0, 99999); // 針對手機裝置
+
+            try {
+                const successful = document.execCommand('copy');
+                if (successful) {
+                    showToast('已複製訊息！可直接貼上到 WhatsApp 發送', 'success');
+                } else {
+                    throw new Error('execCommand failed');
+                }
+            } catch (err) {
+                navigator.clipboard.writeText(textToCopy).then(() => {
+                    showToast('已複製訊息！可直接貼上到 WhatsApp 發送', 'success');
+                }).catch(() => {
+                    showToast('複製失敗，請手動全選文字複製', 'error');
+                });
+            }
+        });
+
+        // 直接開啟 WhatsApp 傳送功能
+        whatsappShareBtn.addEventListener('click', () => {
+            const text = outputMessage.value.trim();
+            if (!text) return;
+            const encodedText = encodeURIComponent(text);
+            const whatsappUrl = `https://api.whatsapp.com/send?text=${encodedText}`;
+            window.open(whatsappUrl, '_blank');
+        });
+    </script>
+</body>
+</html>
