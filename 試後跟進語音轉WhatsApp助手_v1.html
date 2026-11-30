@@ -137,6 +137,30 @@
                     </div>
                 </div>
 
+                <!-- 年級 -->
+                <div>
+                    <label for="gradeLevel" class="block text-xs font-semibold text-slate-600 mb-1">年級</label>
+                    <div class="relative">
+                        <i data-lucide="layers" class="w-4 h-4 text-slate-400 absolute left-3 top-2.5 pointer-events-none"></i>
+                        <select id="gradeLevel" class="w-full pl-9 pr-8 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-500 transition appearance-none cursor-pointer">
+                            <option value="">未註明</option>
+                            <option value="P1">P1</option>
+                            <option value="P2">P2</option>
+                            <option value="P3">P3</option>
+                            <option value="P4">P4</option>
+                            <option value="P5">P5</option>
+                            <option value="P6">P6</option>
+                            <option value="S1">S1</option>
+                            <option value="S2">S2</option>
+                            <option value="S3">S3</option>
+                            <option value="S4">S4</option>
+                            <option value="S5">S5</option>
+                            <option value="S6">S6</option>
+                        </select>
+                        <i data-lucide="chevron-down" class="w-4 h-4 text-slate-400 absolute right-3 top-2.5 pointer-events-none"></i>
+                    </div>
+                </div>
+
                 <!-- 考試科目 -->
                 <div>
                     <label for="subjectName" class="block text-xs font-semibold text-slate-600 mb-1">考試科目</label>
@@ -324,6 +348,7 @@
         const tutorNameInput = document.getElementById('tutorName');
         const studentNameInput = document.getElementById('studentName');
         const schoolNameInput = document.getElementById('schoolName');
+        const gradeLevelInput = document.getElementById('gradeLevel');
         const subjectNameInput = document.getElementById('subjectName');
         const scoreInput = document.getElementById('scoreInput');
         const examMonthInput = document.getElementById('examMonth');
@@ -339,67 +364,58 @@
         const audioPlayer = document.getElementById('audioPlayer');
         const reRecordBtn = document.getElementById('reRecordBtn');
         const extraNotesInput = document.getElementById('extraNotes');
-
         const generateBtn = document.getElementById('generateBtn');
+
         const resultSection = document.getElementById('resultSection');
         const outputMessage = document.getElementById('outputMessage');
         const copyBtn = document.getElementById('copyBtn');
         const whatsappShareBtn = document.getElementById('whatsappShareBtn');
         const loadingOverlay = document.getElementById('loadingOverlay');
+        const toastContainer = document.getElementById('toastContainer');
 
-        // 載入儲存的設定 (如導師名稱與自訂 API Key)
+        // 載入已儲存的導師名稱與 API Key
         window.addEventListener('DOMContentLoaded', () => {
             const savedTutor = localStorage.getItem('tsec_tutor_name');
             if (savedTutor) tutorNameInput.value = savedTutor;
 
-            const savedApiKey = localStorage.getItem('tsec_gemini_api_key');
-            if (savedApiKey) customApiKeyInput.value = savedApiKey;
+            const savedKey = localStorage.getItem('tsec_gemini_api_key');
+            if (savedKey) customApiKeyInput.value = savedKey;
         });
 
-        // 儲存導師名稱方便下次使用
-        tutorNameInput.addEventListener('change', () => {
+        // 自動儲存導師名稱
+        tutorNameInput.addEventListener('input', () => {
             localStorage.setItem('tsec_tutor_name', tutorNameInput.value.trim());
         });
 
-        // API Key 抽屜開關與儲存
+        // API 設定開關與儲存
         toggleApiBtn.addEventListener('click', () => {
             apiSection.classList.toggle('hidden');
         });
 
         saveApiBtn.addEventListener('click', () => {
             const key = customApiKeyInput.value.trim();
-            localStorage.setItem('tsec_gemini_api_key', key);
+            if (key) {
+                localStorage.setItem('tsec_gemini_api_key', key);
+                showToast('已儲存自訂 API Key', 'success');
+            } else {
+                localStorage.removeItem('tsec_gemini_api_key');
+                showToast('已清除自訂 API Key，將使用系統預設連線', 'info');
+            }
             apiSection.classList.add('hidden');
-            showToast(key ? '已儲存自訂 API Key！' : '已清除自訂 API Key，將使用系統預設設定。', 'success');
         });
 
-        // 清空選填資料 (保留導師名稱)
-        clearFieldsBtn.addEventListener('click', () => {
-            studentNameInput.value = '';
-            schoolNameInput.value = '';
-            subjectNameInput.value = '';
-            scoreInput.value = '';
-            examMonthInput.value = '';
-            showToast('已清空學生與考試資料', 'info');
-        });
-
-        // 顯示自訂 Toast 通知
+        // 自訂提示訊息 (取代 alert)
         function showToast(message, type = 'info') {
-            const container = document.getElementById('toastContainer');
             const toast = document.createElement('div');
-            
-            const colors = {
-                success: 'bg-emerald-800 text-white border-emerald-600',
-                error: 'bg-red-800 text-white border-red-600',
-                info: 'bg-slate-800 text-white border-slate-600'
+            const bgColors = {
+                success: 'bg-emerald-700 text-white',
+                error: 'bg-red-700 text-white',
+                info: 'bg-slate-800 text-white'
             };
+            toast.className = `${bgColors[type] || bgColors.info} px-4 py-3 rounded-xl shadow-lg text-sm font-medium text-center transition-all duration-300 transform translate-y-2 opacity-0 pointer-events-auto`;
+            toast.textContent = message;
+            toastContainer.appendChild(toast);
 
-            toast.className = `${colors[type] || colors.info} border px-4 py-3 rounded-xl shadow-lg text-sm font-medium flex items-center justify-between transition-all duration-300 transform translate-y-2 opacity-0`;
-            toast.innerHTML = `<span>${message}</span>`;
-            
-            container.appendChild(toast);
-            
-            // 觸發動畫
             requestAnimationFrame(() => {
                 toast.classList.remove('translate-y-2', 'opacity-0');
             });
@@ -407,136 +423,119 @@
             setTimeout(() => {
                 toast.classList.add('opacity-0', 'translate-y-2');
                 setTimeout(() => toast.remove(), 300);
-            }, 3500);
+            }, 4500);
         }
+
+        // 清空選填資料 (保留導師名稱)
+        clearFieldsBtn.addEventListener('click', () => {
+            studentNameInput.value = '';
+            schoolNameInput.value = '';
+            gradeLevelInput.value = '';
+            subjectNameInput.value = '';
+            scoreInput.value = '';
+            examMonthInput.value = '';
+            showToast('已清空學生與考試資料', 'info');
+        });
 
         // 格式化計時器
-        function formatTime(seconds) {
-            const mins = Math.floor(seconds / 60).toString().padStart(2, '0');
-            const secs = (seconds % 60).toString().padStart(2, '0');
-            return `${mins}:${secs}`;
+        function formatTime(sec) {
+            const m = Math.floor(sec / 60).toString().padStart(2, '0');
+            const s = (sec % 60).toString().padStart(2, '0');
+            return `${m}:${s}`;
         }
 
-        // 降採樣並將 Float32 音訊轉換為標準 16-bit PCM WAV Blob
-        function exportWAV(chunks, totalLength, inputSampleRate, targetSampleRate = 16000) {
-            // 合併所有音訊片段
-            const merged = new Float32Array(totalLength);
-            let offset = 0;
-            for (let i = 0; i < chunks.length; i++) {
-                merged.set(chunks[i], offset);
-                offset += chunks[i].length;
+        // 將 PCM Float32 音訊轉換為 16kHz 單聲道標準 WAV Blob
+        function encodeWAV(samples, inputSampleRate, targetSampleRate) {
+            const ratio = inputSampleRate / targetSampleRate;
+            const newLength = Math.round(samples.length / ratio);
+            const downsampled = new Float32Array(newLength);
+            for (let i = 0; i < newLength; i++) {
+                const index = Math.min(Math.round(i * ratio), samples.length - 1);
+                downsampled[i] = samples[index];
             }
 
-            // 降採樣至 16kHz (大幅減少檔案體積，加快上傳與 AI 分析速度)
-            let samples = merged;
-            let finalRate = inputSampleRate;
-            if (inputSampleRate > targetSampleRate) {
-                const ratio = inputSampleRate / targetSampleRate;
-                const newLength = Math.round(merged.length / ratio);
-                samples = new Float32Array(newLength);
-                for (let i = 0; i < newLength; i++) {
-                    const pos = Math.floor(i * ratio);
-                    samples[i] = merged[pos];
-                }
-                finalRate = targetSampleRate;
-            }
-
-            // 建立 WAV 檔案標頭與內容 (44 bytes header + 2 bytes per sample)
-            const buffer = new ArrayBuffer(44 + samples.length * 2);
+            const buffer = new ArrayBuffer(44 + downsampled.length * 2);
             const view = new DataView(buffer);
 
-            const writeString = (view, offset, string) => {
+            function writeString(view, offset, string) {
                 for (let i = 0; i < string.length; i++) {
                     view.setUint8(offset + i, string.charCodeAt(i));
                 }
-            };
+            }
 
             writeString(view, 0, 'RIFF');
-            view.setUint32(4, 36 + samples.length * 2, true);
+            view.setUint32(4, 36 + downsampled.length * 2, true);
             writeString(view, 8, 'WAVE');
             writeString(view, 12, 'fmt ');
-            view.setUint32(16, 16, true); // Subchunk1Size (16 for PCM)
-            view.setUint16(20, 1, true);  // AudioFormat (1 for PCM)
-            view.setUint16(22, 1, true);  // NumChannels (1 = Mono)
-            view.setUint32(24, finalRate, true); // SampleRate
-            view.setUint32(28, finalRate * 2, true); // ByteRate
-            view.setUint16(32, 2, true);  // BlockAlign
-            view.setUint16(34, 16, true); // BitsPerSample
+            view.setUint32(16, 16, true);
+            view.setUint16(20, 1, true);
+            view.setUint16(22, 1, true);
+            view.setUint32(24, targetSampleRate, true);
+            view.setUint32(28, targetSampleRate * 2, true);
+            view.setUint16(32, 2, true);
+            view.setUint16(34, 16, true);
             writeString(view, 36, 'data');
-            view.setUint32(40, samples.length * 2, true);
+            view.setUint32(40, downsampled.length * 2, true);
 
-            // 寫入 PCM 16-bit 採樣數據
-            let index = 44;
-            for (let i = 0; i < samples.length; i++) {
-                let s = Math.max(-1, Math.min(1, samples[i]));
-                view.setInt16(index, s < 0 ? s * 0x8000 : s * 0x7FFF, true);
-                index += 2;
+            let offset = 44;
+            for (let i = 0; i < downsampled.length; i++, offset += 2) {
+                const s = Math.max(-1, Math.min(1, downsampled[i]));
+                view.setInt16(offset, s < 0 ? s * 0x8000 : s * 0x7FFF, true);
             }
 
             return new Blob([view], { type: 'audio/wav' });
         }
 
-        // 錄音按鈕點擊事件
-        recordBtn.addEventListener('click', async () => {
-            if (!isRecording) {
-                await startRecording();
-            } else {
-                stopRecording();
-            }
-        });
-
-        // 開始錄音 (使用 Web Audio API 確保產生標準 WAV)
+        // 開始錄音
         async function startRecording() {
             try {
-                mediaStream = await navigator.mediaDevices.getUserMedia({ 
-                    audio: {
-                        echoCancellation: true,
-                        noiseSuppression: true,
-                        autoGainControl: true
-                    } 
-                });
-                
+                mediaStream = await navigator.mediaDevices.getUserMedia({ audio: true });
                 const AudioCtx = window.AudioContext || window.webkitAudioContext;
                 audioContext = new AudioCtx();
-                sampleRate = audioContext.sampleRate;
-                
+                if (audioContext.state === 'suspended') {
+                    await audioContext.resume();
+                }
+
+                const nativeSampleRate = audioContext.sampleRate;
                 leftChannelData = [];
                 recordingLength = 0;
 
                 audioInput = audioContext.createMediaStreamSource(mediaStream);
-                // 使用 4096 bufferSize 收集原始 PCM 音訊
                 scriptProcessor = audioContext.createScriptProcessor(4096, 1, 1);
 
                 scriptProcessor.onaudioprocess = (e) => {
                     if (!isRecording) return;
-                    const channelData = e.inputBuffer.getChannelData(0);
-                    leftChannelData.push(new Float32Array(channelData));
-                    recordingLength += channelData.length;
+                    const channel = e.inputBuffer.getChannelData(0);
+                    leftChannelData.push(new Float32Array(channel));
+                    recordingLength += channel.length;
                 };
 
                 audioInput.connect(scriptProcessor);
                 scriptProcessor.connect(audioContext.destination);
-                isRecording = true;
 
-                // 更新 UI 狀態
+                isRecording = true;
+                audioBlob = null;
+                secondsElapsed = 0;
+                timerDisplay.textContent = '00:00';
+
+                // UI 狀態切換為錄音中
                 recordBtn.classList.remove('bg-brand-600', 'hover:bg-brand-700');
                 recordBtn.classList.add('bg-red-600', 'hover:bg-red-700');
                 recordIcon.setAttribute('data-lucide', 'square');
                 lucide.createIcons();
-                
                 pulseRing.classList.remove('hidden');
+                recordInstruction.textContent = '正在錄音... 點擊紅色按鈕停止';
+                recordingStatusBadge.textContent = '錄音中';
+                recordingStatusBadge.className = 'text-xs font-medium px-2.5 py-1 rounded-full bg-red-100 text-red-700 animate-pulse';
                 audioPreviewBox.classList.add('hidden');
-                recordingStatusBadge.textContent = '錄音中...';
-                recordingStatusBadge.className = 'text-xs font-bold px-2.5 py-1 rounded-full bg-red-100 text-red-700 animate-pulse';
-                recordInstruction.textContent = '正在錄音，點擊紅色按鈕停止';
 
-                // 啟動計時器
-                secondsElapsed = 0;
-                timerDisplay.textContent = '00:00';
                 timerInterval = setInterval(() => {
                     secondsElapsed++;
                     timerDisplay.textContent = formatTime(secondsElapsed);
                 }, 1000);
+
+                // 儲存原生取樣率供停止時轉換使用
+                audioContext._nativeSampleRate = nativeSampleRate;
 
             } catch (err) {
                 console.error('麥克風啟動失敗:', err);
@@ -546,61 +545,73 @@
 
         // 停止錄音
         function stopRecording() {
-            if (isRecording) {
-                isRecording = false;
-                clearInterval(timerInterval);
+            if (!isRecording) return;
+            isRecording = false;
+            clearInterval(timerInterval);
 
-                // 斷開並釋放音訊資源
-                if (scriptProcessor && audioInput) {
-                    audioInput.disconnect();
-                    scriptProcessor.disconnect();
-                }
-                if (mediaStream) {
-                    mediaStream.getTracks().forEach(track => track.stop());
-                }
-                if (audioContext && audioContext.state !== 'closed') {
-                    audioContext.close();
-                }
+            const nativeSampleRate = audioContext ? (audioContext._nativeSampleRate || 44100) : 44100;
 
-                // 產生標準 16kHz WAV 檔案
-                if (recordingLength > sampleRate * 0.5) { // 至少錄製 0.5 秒
-                    audioBlob = exportWAV(leftChannelData, recordingLength, sampleRate, 16000);
-                    audioMimeType = 'audio/wav';
-                    const audioUrl = URL.createObjectURL(audioBlob);
-                    audioPlayer.src = audioUrl;
-                    audioPreviewBox.classList.remove('hidden');
-                    recordingStatusBadge.textContent = '錄音完成';
-                    recordingStatusBadge.className = 'text-xs font-bold px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-700';
-                } else {
-                    audioBlob = null;
-                    showToast('錄音時間太短，請按住並說話至少 1 秒以上！', 'error');
-                    recordingStatusBadge.textContent = '準備就緒';
-                    recordingStatusBadge.className = 'text-xs font-medium px-2.5 py-1 rounded-full bg-slate-100 text-slate-500';
-                }
-
-                // 恢復 UI 狀態
-                recordBtn.classList.remove('bg-red-600', 'hover:bg-red-700');
-                recordBtn.classList.add('bg-brand-600', 'hover:bg-brand-700');
-                recordIcon.setAttribute('data-lucide', 'mic');
-                lucide.createIcons();
-
-                pulseRing.classList.add('hidden');
-                recordInstruction.textContent = '點擊藍色按鈕可重新錄製';
+            if (scriptProcessor) {
+                scriptProcessor.disconnect();
+                scriptProcessor = null;
             }
+            if (audioInput) {
+                audioInput.disconnect();
+                audioInput = null;
+            }
+            if (mediaStream) {
+                mediaStream.getTracks().forEach(track => track.stop());
+                mediaStream = null;
+            }
+            if (audioContext) {
+                audioContext.close().catch(() => {});
+                audioContext = null;
+            }
+
+            // 合併音訊緩衝區並編碼為 WAV
+            const merged = new Float32Array(recordingLength);
+            let offset = 0;
+            for (let i = 0; i < leftChannelData.length; i++) {
+                merged.set(leftChannelData[i], offset);
+                offset += leftChannelData[i].length;
+            }
+
+            if (merged.length > 0) {
+                audioBlob = encodeWAV(merged, nativeSampleRate, sampleRate);
+                const audioUrl = URL.createObjectURL(audioBlob);
+                audioPlayer.src = audioUrl;
+                audioPreviewBox.classList.remove('hidden');
+            }
+
+            // 恢復 UI 按鈕狀態
+            recordBtn.classList.remove('bg-red-600', 'hover:bg-red-700');
+            recordBtn.classList.add('bg-brand-600', 'hover:bg-brand-700');
+            recordIcon.setAttribute('data-lucide', 'mic');
+            lucide.createIcons();
+            pulseRing.classList.add('hidden');
+            recordInstruction.textContent = '點擊藍色按鈕可重新錄製';
+            recordingStatusBadge.textContent = '錄音完成';
+            recordingStatusBadge.className = 'text-xs font-medium px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-700';
         }
 
-        // 刪除重錄按鈕
+        // 錄音按鈕點擊事件
+        recordBtn.addEventListener('click', () => {
+            if (isRecording) {
+                stopRecording();
+            } else {
+                startRecording();
+            }
+        });
+
+        // 刪除並重新錄音
         reRecordBtn.addEventListener('click', () => {
             audioBlob = null;
-            leftChannelData = [];
-            recordingLength = 0;
             audioPlayer.src = '';
             audioPreviewBox.classList.add('hidden');
-            secondsElapsed = 0;
             timerDisplay.textContent = '00:00';
+            recordInstruction.textContent = '點擊上方藍色按鈕開始錄音';
             recordingStatusBadge.textContent = '準備就緒';
             recordingStatusBadge.className = 'text-xs font-medium px-2.5 py-1 rounded-full bg-slate-100 text-slate-500';
-            recordInstruction.textContent = '點擊上方藍色按鈕開始錄音';
         });
 
         // 將 Blob 轉換為 Base64
@@ -616,52 +627,20 @@
             });
         }
 
-        // 具備指數退避的 Fetch 函式
-        async function fetchWithRetry(url, options, maxRetries = 3) {
-            let delay = 1000;
-            for (let i = 0; i < maxRetries; i++) {
-                try {
-                    const response = await fetch(url, options);
-                    if (!response.ok) {
-                        const errData = await response.json().catch(() => ({}));
-                        const apiErrMsg = errData?.error?.message || `HTTP ${response.status}`;
-                        const err = new Error(apiErrMsg);
-                        err.status = response.status;
-                        throw err;
-                    }
-                    return await response.json();
-                } catch (error) {
-                    // 如果是明確的 API Key 無效，不需重試直接拋出
-                    if (error.message && error.message.includes('API key not valid')) {
-                        throw error;
-                    }
-                    if (i === maxRetries - 1) throw error;
-                    await new Promise(res => setTimeout(res, delay));
-                    delay *= 2;
-                }
-            }
-        }
-
-        // 生成 WhatsApp 訊息按鈕點擊事件
+        // 呼叫 Google Gemini API 生成跟進訊息
         generateBtn.addEventListener('click', async () => {
-            const extraNotes = extraNotesInput.value.trim();
-
-            if (!audioBlob && !extraNotes) {
-                showToast('請先進行語音錄音，或在文字補充欄輸入試卷情況！', 'error');
-                return;
-            }
-
             if (isRecording) {
                 stopRecording();
-                // 等待短暫時間確保 audioBlob 已建立
-                await new Promise(res => setTimeout(res, 400));
             }
 
+            const extraNotes = extraNotesInput.value.trim();
             if (!audioBlob && !extraNotes) {
+                showToast('請先錄製語音，或在文字補充欄輸入內容再生成訊息。', 'error');
                 return;
             }
 
             loadingOverlay.classList.remove('hidden');
+            generateBtn.disabled = true;
 
             try {
                 // 收集表單選填資料
@@ -669,6 +648,7 @@
                     tutorName: tutorNameInput.value.trim(),
                     studentName: studentNameInput.value.trim(),
                     schoolName: schoolNameInput.value.trim(),
+                    gradeLevel: gradeLevelInput.value.trim(),
                     subjectName: subjectNameInput.value.trim(),
                     score: scoreInput.value.trim(),
                     examMonth: examMonthInput.value.trim()
@@ -681,6 +661,7 @@
 【數學科專屬格式與參考範本】（未必每次都有每題詳細分析，亦可以是整體做卷表現，視乎導師錄音內容靈活調整）：
 ～🎯學生考試卷跟進🎯～
 學生： 柯苡琛
+學校： 某某小學
 年級： P5
 科目： 數學
 分數： 73分
@@ -705,6 +686,7 @@
 【英文科專屬格式與參考範本】（未必每次都有每題詳細分析，亦可以是整體做卷表現，視乎導師錄音內容靈活調整）：
 *～🎯 3月 試卷跟進🎯～*
 *學生：* 陳祉淘
+*學校：* 某某小學
 *年級：* P2
 *科目：* 英文
 *分數：* 91/100
@@ -737,7 +719,8 @@ G. 長答閱讀理解1（11.5/12）
 【中文科專屬格式與參考範本】（未必每次都有每題詳細分析，亦可以是整體做卷表現，視乎導師錄音內容靈活調整）：
 *～🎯 P5 3月 試卷跟進🎯～* 
 *學生：* 周嘉豪
-*學校：* 柏德（P5）
+*學校：* 柏德
+*年級：* P5
 *科目：* 中文
 *分數：* 74/100
 *導師：* Miss Wong
@@ -749,6 +732,7 @@ G. 長答閱讀理解1（11.5/12）
 - 寫錯「渴」字，扣1分
 3.*標點符號* (3/6）
 - 未能掌握「書名號」和「破折號」
+- 忽略了「誰最漂亮(?)」是「問句」
 4.*重組句子* （6/6）👍🏻
 7.*古詩：示兒* （9/15）
 - 其中一題問「詩人未能看見國家統一，心情怎樣？」選擇有「平靜/ 開心 /悲痛 / 興奮」答案相對明顯，但嘉豪選了「開心」
@@ -768,6 +752,7 @@ G. 長答閱讀理解1（11.5/12）
 【中文作文科專屬格式與參考範本】（未必每次都有每題詳細分析，亦可以是整體做卷/寫作表現，視乎導師錄音內容靈活調整）：
 *～🎯學生學習及寫作表現跟進🎯～*
 *學生：* 方譽樺
+*學校：* 某某小學
 *年級：* P5
 *科目：* 中文作文
 *分數：* 86分
@@ -791,6 +776,7 @@ G. 長答閱讀理解1（11.5/12）
 【英文作文科專屬格式與參考範本】（參考中文作文的結構化風格，套用於英文寫作跟進）：
 *～🎯學生學習及英文寫作跟進🎯～* 
 *學生：* （學生名稱）
+*學校：* （學校名稱）
 *年級：* （年級）
 *科目：* 英文作文
 *分數：* （分數）
@@ -844,8 +830,8 @@ G. 長答閱讀理解1（11.5/12）
    - 適量加入適當的 Emoji（如 🎯、💪、✨、👍、👍🏻、🧡、🗣️、📝 等）增強親切感與鼓勵性。
    - **星號（*）使用嚴格規範（極重要）**：星號 \`*\` **純粹只能成對用於 WhatsApp 粗體標示**重要詞語或標題（例如 \`*試卷檢討：*\`、\`*改善方法：*\`），**除此用途外，嚴禁使用任何 \`*\` 符號**！絕對不可用 \`*\` 作為項目符號（項目符號請一律使用 \`•\`、\`-\` 或數字 \`1. 2. 3.\`），亦不可出現單獨或未成對的 \`*\`（例如不可寫 \`sister*s*\` 或單邊 \`表現：*\`），確保貼上 WhatsApp 時粗體格式不會錯亂。
    - **資訊顯示規則（極重要）**：
-     基本資料包括：「學生」、「學校」、「年級」（如有提及）、「科目」、「分數」（**「分數」必須獨立一行顯示在「科目」的下一行，不要括號寫在科目同一行**）、「考試月份」（可融入標題或獨立一行）、「導師」（必須顯示導師名稱以方便家長跟進，若表單未填則從錄音提取；若錄音亦無提及導師名稱，則在末尾署名「目標星級教育中心 導師團隊」）。
-     **對於「學生名稱、學校名稱、考試科目、分數、考試月份」這幾項資料：若導師在表單沒有填寫，請嘗試從錄音中分析提取；如果表單沒填且錄音中也未能分析出來，請「完全不要」在訊息中顯示該欄位（切勿顯示「未提供」、「不詳」或留白冒號）。**
+     基本資料依序包括：「學生」、「學校」、「年級」（**「年級」必須獨立一行顯示在「學校」的下一行，不要括號寫在學校同一行**）、「科目」、「分數」（**「分數」必須獨立一行顯示在「科目」的下一行，不要括號寫在科目同一行**）、「考試月份」（可融入標題或獨立一行）、「導師」（必須顯示導師名稱以方便家長跟進，若表單未填則從錄音提取；若錄音亦無提及導師名稱，則在末尾署名「目標星級教育中心 導師團隊」）。
+     **對於「學生名稱、學校名稱、年級、考試科目、分數、考試月份」這幾項資料：若導師在表單沒有填寫，請嘗試從錄音中分析提取；如果表單沒填且錄音中也未能分析出來，請「完全不要」在訊息中顯示該欄位（切勿顯示「未提供」、「不詳」或留白冒號）。**
    - **靈活度**：請參考下方對應科目的排版與語氣風格，但**必須完全忠於導師在錄音中實際提到的內容**（例如錄音只有整體表現評價而沒有逐題分數時，就以整體表現分點呈現，切勿自行捏造不存在的題號或分數）。
 
 ${subjectReferenceGuide}
@@ -857,6 +843,7 @@ ${subjectReferenceGuide}
                 userPromptText += `- 導師名稱：${metadata.tutorName || '（未填寫，請從錄音分析）'}\n`;
                 userPromptText += `- 學生名稱：${metadata.studentName || '（未填寫，請從錄音分析，若無則隱藏此欄）'}\n`;
                 userPromptText += `- 學校名稱：${metadata.schoolName || '（未填寫，請從錄音分析，若無則隱藏此欄）'}\n`;
+                userPromptText += `- 年級：${metadata.gradeLevel || '（未填寫，請從錄音分析，若無則隱藏此欄）'}\n`;
                 userPromptText += `- 考試科目：${metadata.subjectName || '（未填寫，請從錄音分析，若無則隱藏此欄）'}\n`;
                 userPromptText += `- 考試分數：${metadata.score || '（未填寫，請從錄音分析，若無則隱藏此欄）'}\n`;
                 userPromptText += `- 考試月份：${metadata.examMonth || '（未填寫，請從錄音分析，若無則隱藏此欄）'}\n`;
@@ -865,103 +852,97 @@ ${subjectReferenceGuide}
                     userPromptText += `\n【導師額外文字補充】：\n${extraNotes}\n`;
                 }
 
+                // 組裝 API Contents
                 const parts = [{ text: userPromptText }];
-
-                // 如果有錄音，加入 inlineData
                 if (audioBlob) {
                     const base64Audio = await blobToBase64(audioBlob);
                     parts.push({
                         inlineData: {
-                            mimeType: 'audio/wav',
+                            mimeType: audioMimeType,
                             data: base64Audio
                         }
                     });
                 }
 
-                // 取得 API Key (優先使用用戶輸入的，否則留空交由環境提供)
-                const apiKey = customApiKeyInput.value.trim() || "";
-                
-                const payload = {
-                    contents: [{ role: 'user', parts: parts }],
-                    systemInstruction: {
-                        parts: [{ text: systemPrompt }]
-                    }
-                };
+                // 取得 API Key (優先使用自訂輸入的 Key，否則使用環境變數)
+                const apiKey = customApiKeyInput.value.trim() || (typeof __api_key !== 'undefined' ? __api_key : '');
+                const modelName = 'gemini-3-flash-preview';
+                const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${encodeURIComponent(apiKey)}`;
 
-                const requestOptions = {
+                const response = await fetch(endpoint, {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify(payload)
-                };
+                    body: JSON.stringify({
+                        systemInstruction: {
+                            parts: [{ text: systemPrompt }]
+                        },
+                        contents: [{
+                            role: 'user',
+                            parts: parts
+                        }],
+                        generationConfig: {
+                            temperature: 0.4
+                        }
+                    })
+                });
 
-                // 統一使用支援音訊的 gemini-3-flash-preview 模型，並具備自動重試機制
-                const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
-                const result = await fetchWithRetry(apiUrl, requestOptions, 3);
+                const data = await response.json();
 
-                const generatedText = result?.candidates?.[0]?.content?.parts?.[0]?.text;
-
-                if (!generatedText) {
-                    throw new Error('AI 未能回傳有效內容，請重試。');
+                if (!response.ok) {
+                    const errMsg = data?.error?.message || `HTTP ${response.status}`;
+                    if (errMsg.includes('User location is not supported')) {
+                        throw new Error('地區限制 (User location is not supported)：請開啟 VPN 連線至台灣/新加坡/日本，或清空自訂 API Key 使用系統連線。');
+                    } else if (response.status === 400 && errMsg.toLowerCase().includes('api key')) {
+                        throw new Error('API Key 無效，請點擊右上角「API 設定」檢查並重新輸入。');
+                    } else if (response.status === 429) {
+                        throw new Error('請求次數已達上限 (429)，請稍候約 30 秒再試。');
+                    } else {
+                        throw new Error(errMsg);
+                    }
                 }
 
-                // 顯示結果
+                const generatedText = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+                if (!generatedText) {
+                    throw new Error('AI 未能回傳有效文字內容，請重試。');
+                }
+
+                // 顯示生成結果
                 outputMessage.value = generatedText.trim();
                 resultSection.classList.remove('hidden');
                 resultSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
                 showToast('WhatsApp 跟進訊息已成功生成！', 'success');
 
             } catch (error) {
-                console.error('生成失敗詳細原因:', error);
-                const msg = error.message || '';
-                if (msg.includes('User location is not supported')) {
-                    displayMsg = '地區限制：Google Gemini API 暫不支援香港 IP 直接連線。請開啟 VPN（如連接至台灣、日本或新加坡）後再試，或清空自訂 API Key 使用系統預設通道。';
-                } else if (msg.includes('API key not valid') || msg.includes('API_KEY_INVALID') || error.status === 403) {
-                    displayMsg = 'API Key 無效或權限不足，請點擊右上角「API 設定」檢查您的 Gemini API Key。';
-                    apiSection.classList.remove('hidden');
-                } else if (error.status === 429 || msg.includes('Quota') || msg.includes('rate limit')) {
-                    displayMsg = 'API 請求過於頻繁（已達免費版每分鐘上限），請稍等約 30 秒後再按生成！';
-                } else if (error.status === 400) {
-                    displayMsg = `請求參數錯誤 (${msg})，建議點擊「刪除並重新錄音」再試一次。`;
-                } else {
-                    displayMsg = `生成失敗：${msg || '請檢查網絡連線後重試'}`;
-                }
-                showToast(displayMsg, 'error');
+                console.error('生成失敗:', error);
+                showToast(`生成失敗：${error.message}`, 'error');
             } finally {
                 loadingOverlay.classList.add('hidden');
+                generateBtn.disabled = false;
             }
         });
 
-        // 一鍵複製功能 (使用相容性最高的 execCommand 並備援 clipboard API)
+        // 一鍵複製訊息
         copyBtn.addEventListener('click', () => {
-            const textToCopy = outputMessage.value;
-            if (!textToCopy) return;
+            const text = outputMessage.value;
+            if (!text) return;
 
             outputMessage.select();
-            outputMessage.setSelectionRange(0, 99999); // 針對手機裝置
-
+            outputMessage.setSelectionRange(0, 99999);
             try {
-                const successful = document.execCommand('copy');
-                if (successful) {
-                    showToast('已複製訊息！可直接貼上到 WhatsApp 發送', 'success');
-                } else {
-                    throw new Error('execCommand failed');
-                }
+                document.execCommand('copy');
+                showToast('已複製訊息到剪貼簿，可直接貼上 WhatsApp！', 'success');
             } catch (err) {
-                navigator.clipboard.writeText(textToCopy).then(() => {
-                    showToast('已複製訊息！可直接貼上到 WhatsApp 發送', 'success');
-                }).catch(() => {
-                    showToast('複製失敗，請手動全選文字複製', 'error');
-                });
+                showToast('複製失敗，請手動選取文字複製。', 'error');
             }
+            window.getSelection().removeAllRanges();
         });
 
-        // 直接開啟 WhatsApp 傳送功能
+        // 直接開啟 WhatsApp 傳送
         whatsappShareBtn.addEventListener('click', () => {
             const text = outputMessage.value.trim();
             if (!text) return;
-            const encodedText = encodeURIComponent(text);
-            const whatsappUrl = `https://api.whatsapp.com/send?text=${encodedText}`;
-            window.open(whatsappUrl, '_blank');
+            const waUrl = `https://api.whatsapp.com/send?text=${encodeURIComponent(text)}`;
+            window.open(waUrl, '_blank');
         });
     </script>
 </body>
