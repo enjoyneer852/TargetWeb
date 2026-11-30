@@ -141,20 +141,31 @@
                 <div>
                     <label for="subjectName" class="block text-xs font-semibold text-slate-600 mb-1">考試科目</label>
                     <div class="relative">
-                        <i data-lucide="book-open" class="w-4 h-4 text-slate-400 absolute left-3 top-2.5"></i>
-                        <input type="text" id="subjectName" list="subjectSuggestions" placeholder="例：數學 / 中文 / 英文" class="w-full pl-9 pr-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-500 transition">
-                        <datalist id="subjectSuggestions">
-                            <option value="中文">
-                            <option value="英文">
-                            <option value="數學">
-                            <option value="常識">
-                            <option value="科學">
-                        </datalist>
+                        <i data-lucide="book-open" class="w-4 h-4 text-slate-400 absolute left-3 top-2.5 pointer-events-none"></i>
+                        <select id="subjectName" class="w-full pl-9 pr-8 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-500 transition appearance-none cursor-pointer">
+                            <option value="">未註明</option>
+                            <option value="英文">英文</option>
+                            <option value="英文作文">英文作文</option>
+                            <option value="中文">中文</option>
+                            <option value="中文作文">中文作文</option>
+                            <option value="數學">數學</option>
+                            <option value="其他科目">其他科目</option>
+                        </select>
+                        <i data-lucide="chevron-down" class="w-4 h-4 text-slate-400 absolute right-3 top-2.5 pointer-events-none"></i>
+                    </div>
+                </div>
+
+                <!-- 分數 -->
+                <div>
+                    <label for="scoreInput" class="block text-xs font-semibold text-slate-600 mb-1">分數</label>
+                    <div class="relative">
+                        <i data-lucide="award" class="w-4 h-4 text-slate-400 absolute left-3 top-2.5"></i>
+                        <input type="text" id="scoreInput" placeholder="例：73分 / 85/100" class="w-full pl-9 pr-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-500 transition">
                     </div>
                 </div>
 
                 <!-- 考試月份 -->
-                <div class="sm:col-span-2 md:col-span-2">
+                <div>
                     <label for="examMonth" class="block text-xs font-semibold text-slate-600 mb-1">考試月份 / 評估名稱</label>
                     <div class="relative">
                         <i data-lucide="calendar" class="w-4 h-4 text-slate-400 absolute left-3 top-2.5"></i>
@@ -281,7 +292,7 @@
             <div class="w-12 h-12 border-4 border-brand-100 border-t-brand-600 rounded-full animate-spin"></div>
             <div>
                 <h3 class="font-bold text-slate-800 text-base">AI 導師助理正在整理報告...</h3>
-                <p class="text-xs text-slate-500 mt-1">正在聆聽錄音、分析失分原因並撰寫專業家長建議，請稍候約 5-10 秒。</p>
+                <p class="text-xs text-slate-500 mt-1">正在聆聽錄音、分析失分原因並撰寫專業家長建議，請稍候約 10-30 秒。</p>
             </div>
         </div>
     </div>
@@ -290,11 +301,16 @@
         // 初始化 Lucide 圖示
         lucide.createIcons();
 
-        // 狀態變數
-        let mediaRecorder = null;
-        let audioChunks = [];
+        // 狀態變數 (改用 AudioContext 錄製標準 WAV，確保 100% 跨裝置與 Gemini API 相容)
+        let audioContext = null;
+        let mediaStream = null;
+        let scriptProcessor = null;
+        let audioInput = null;
+        let leftChannelData = [];
+        let recordingLength = 0;
+        let sampleRate = 16000;
         let audioBlob = null;
-        let audioMimeType = '';
+        let audioMimeType = 'audio/wav';
         let isRecording = false;
         let timerInterval = null;
         let secondsElapsed = 0;
@@ -309,6 +325,7 @@
         const studentNameInput = document.getElementById('studentName');
         const schoolNameInput = document.getElementById('schoolName');
         const subjectNameInput = document.getElementById('subjectName');
+        const scoreInput = document.getElementById('scoreInput');
         const examMonthInput = document.getElementById('examMonth');
         const clearFieldsBtn = document.getElementById('clearFieldsBtn');
 
@@ -361,6 +378,7 @@
             studentNameInput.value = '';
             schoolNameInput.value = '';
             subjectNameInput.value = '';
+            scoreInput.value = '';
             examMonthInput.value = '';
             showToast('已清空學生與考試資料', 'info');
         });
@@ -399,21 +417,63 @@
             return `${mins}:${secs}`;
         }
 
-        // 獲取瀏覽器支援的最佳錄音格式 (兼容 iOS Safari 與 Chrome/Android)
-        function getSupportedMimeType() {
-            const types = [
-                'audio/webm;codecs=opus',
-                'audio/webm',
-                'audio/mp4',
-                'audio/aac',
-                'audio/ogg;codecs=opus'
-            ];
-            for (const type of types) {
-                if (MediaRecorder.isTypeSupported(type)) {
-                    return type;
-                }
+        // 降採樣並將 Float32 音訊轉換為標準 16-bit PCM WAV Blob
+        function exportWAV(chunks, totalLength, inputSampleRate, targetSampleRate = 16000) {
+            // 合併所有音訊片段
+            const merged = new Float32Array(totalLength);
+            let offset = 0;
+            for (let i = 0; i < chunks.length; i++) {
+                merged.set(chunks[i], offset);
+                offset += chunks[i].length;
             }
-            return ''; // 交由瀏覽器預設
+
+            // 降採樣至 16kHz (大幅減少檔案體積，加快上傳與 AI 分析速度)
+            let samples = merged;
+            let finalRate = inputSampleRate;
+            if (inputSampleRate > targetSampleRate) {
+                const ratio = inputSampleRate / targetSampleRate;
+                const newLength = Math.round(merged.length / ratio);
+                samples = new Float32Array(newLength);
+                for (let i = 0; i < newLength; i++) {
+                    const pos = Math.floor(i * ratio);
+                    samples[i] = merged[pos];
+                }
+                finalRate = targetSampleRate;
+            }
+
+            // 建立 WAV 檔案標頭與內容 (44 bytes header + 2 bytes per sample)
+            const buffer = new ArrayBuffer(44 + samples.length * 2);
+            const view = new DataView(buffer);
+
+            const writeString = (view, offset, string) => {
+                for (let i = 0; i < string.length; i++) {
+                    view.setUint8(offset + i, string.charCodeAt(i));
+                }
+            };
+
+            writeString(view, 0, 'RIFF');
+            view.setUint32(4, 36 + samples.length * 2, true);
+            writeString(view, 8, 'WAVE');
+            writeString(view, 12, 'fmt ');
+            view.setUint32(16, 16, true); // Subchunk1Size (16 for PCM)
+            view.setUint16(20, 1, true);  // AudioFormat (1 for PCM)
+            view.setUint16(22, 1, true);  // NumChannels (1 = Mono)
+            view.setUint32(24, finalRate, true); // SampleRate
+            view.setUint32(28, finalRate * 2, true); // ByteRate
+            view.setUint16(32, 2, true);  // BlockAlign
+            view.setUint16(34, 16, true); // BitsPerSample
+            writeString(view, 36, 'data');
+            view.setUint32(40, samples.length * 2, true);
+
+            // 寫入 PCM 16-bit 採樣數據
+            let index = 44;
+            for (let i = 0; i < samples.length; i++) {
+                let s = Math.max(-1, Math.min(1, samples[i]));
+                view.setInt16(index, s < 0 ? s * 0x8000 : s * 0x7FFF, true);
+                index += 2;
+            }
+
+            return new Blob([view], { type: 'audio/wav' });
         }
 
         // 錄音按鈕點擊事件
@@ -425,34 +485,37 @@
             }
         });
 
-        // 開始錄音
+        // 開始錄音 (使用 Web Audio API 確保產生標準 WAV)
         async function startRecording() {
             try {
-                const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-                const mimeType = getSupportedMimeType();
-                const options = mimeType ? { mimeType } : {};
+                mediaStream = await navigator.mediaDevices.getUserMedia({ 
+                    audio: {
+                        echoCancellation: true,
+                        noiseSuppression: true,
+                        autoGainControl: true
+                    } 
+                });
                 
-                mediaRecorder = new MediaRecorder(stream, options);
-                audioMimeType = mediaRecorder.mimeType || mimeType || 'audio/webm';
-                audioChunks = [];
+                const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                audioContext = new AudioCtx();
+                sampleRate = audioContext.sampleRate;
+                
+                leftChannelData = [];
+                recordingLength = 0;
 
-                mediaRecorder.ondataavailable = (event) => {
-                    if (event.data.size > 0) {
-                        audioChunks.push(event.data);
-                    }
+                audioInput = audioContext.createMediaStreamSource(mediaStream);
+                // 使用 4096 bufferSize 收集原始 PCM 音訊
+                scriptProcessor = audioContext.createScriptProcessor(4096, 1, 1);
+
+                scriptProcessor.onaudioprocess = (e) => {
+                    if (!isRecording) return;
+                    const channelData = e.inputBuffer.getChannelData(0);
+                    leftChannelData.push(new Float32Array(channelData));
+                    recordingLength += channelData.length;
                 };
 
-                mediaRecorder.onstop = () => {
-                    audioBlob = new Blob(audioChunks, { type: audioMimeType });
-                    const audioUrl = URL.createObjectURL(audioBlob);
-                    audioPlayer.src = audioUrl;
-                    audioPreviewBox.classList.remove('hidden');
-                    
-                    // 停止所有麥克風軌道以釋放資源
-                    stream.getTracks().forEach(track => track.stop());
-                };
-
-                mediaRecorder.start();
+                audioInput.connect(scriptProcessor);
+                scriptProcessor.connect(audioContext.destination);
                 isRecording = true;
 
                 // 更新 UI 狀態
@@ -483,10 +546,37 @@
 
         // 停止錄音
         function stopRecording() {
-            if (mediaRecorder && isRecording) {
-                mediaRecorder.stop();
+            if (isRecording) {
                 isRecording = false;
                 clearInterval(timerInterval);
+
+                // 斷開並釋放音訊資源
+                if (scriptProcessor && audioInput) {
+                    audioInput.disconnect();
+                    scriptProcessor.disconnect();
+                }
+                if (mediaStream) {
+                    mediaStream.getTracks().forEach(track => track.stop());
+                }
+                if (audioContext && audioContext.state !== 'closed') {
+                    audioContext.close();
+                }
+
+                // 產生標準 16kHz WAV 檔案
+                if (recordingLength > sampleRate * 0.5) { // 至少錄製 0.5 秒
+                    audioBlob = exportWAV(leftChannelData, recordingLength, sampleRate, 16000);
+                    audioMimeType = 'audio/wav';
+                    const audioUrl = URL.createObjectURL(audioBlob);
+                    audioPlayer.src = audioUrl;
+                    audioPreviewBox.classList.remove('hidden');
+                    recordingStatusBadge.textContent = '錄音完成';
+                    recordingStatusBadge.className = 'text-xs font-bold px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-700';
+                } else {
+                    audioBlob = null;
+                    showToast('錄音時間太短，請按住並說話至少 1 秒以上！', 'error');
+                    recordingStatusBadge.textContent = '準備就緒';
+                    recordingStatusBadge.className = 'text-xs font-medium px-2.5 py-1 rounded-full bg-slate-100 text-slate-500';
+                }
 
                 // 恢復 UI 狀態
                 recordBtn.classList.remove('bg-red-600', 'hover:bg-red-700');
@@ -495,8 +585,6 @@
                 lucide.createIcons();
 
                 pulseRing.classList.add('hidden');
-                recordingStatusBadge.textContent = '錄音完成';
-                recordingStatusBadge.className = 'text-xs font-bold px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-700';
                 recordInstruction.textContent = '點擊藍色按鈕可重新錄製';
             }
         }
@@ -504,7 +592,8 @@
         // 刪除重錄按鈕
         reRecordBtn.addEventListener('click', () => {
             audioBlob = null;
-            audioChunks = [];
+            leftChannelData = [];
+            recordingLength = 0;
             audioPlayer.src = '';
             audioPreviewBox.classList.add('hidden');
             secondsElapsed = 0;
@@ -528,17 +617,24 @@
         }
 
         // 具備指數退避的 Fetch 函式
-        async function fetchWithRetry(url, options, maxRetries = 4) {
+        async function fetchWithRetry(url, options, maxRetries = 3) {
             let delay = 1000;
             for (let i = 0; i < maxRetries; i++) {
                 try {
                     const response = await fetch(url, options);
                     if (!response.ok) {
-                        const errText = await response.text();
-                        throw new Error(`HTTP ${response.status}: ${errText}`);
+                        const errData = await response.json().catch(() => ({}));
+                        const apiErrMsg = errData?.error?.message || `HTTP ${response.status}`;
+                        const err = new Error(apiErrMsg);
+                        err.status = response.status;
+                        throw err;
                     }
                     return await response.json();
                 } catch (error) {
+                    // 如果是明確的 API Key 無效，不需重試直接拋出
+                    if (error.message && error.message.includes('API key not valid')) {
+                        throw error;
+                    }
                     if (i === maxRetries - 1) throw error;
                     await new Promise(res => setTimeout(res, delay));
                     delay *= 2;
@@ -558,7 +654,11 @@
             if (isRecording) {
                 stopRecording();
                 // 等待短暫時間確保 audioBlob 已建立
-                await new Promise(res => setTimeout(res, 300));
+                await new Promise(res => setTimeout(res, 400));
+            }
+
+            if (!audioBlob && !extraNotes) {
+                return;
             }
 
             loadingOverlay.classList.remove('hidden');
@@ -570,10 +670,166 @@
                     studentName: studentNameInput.value.trim(),
                     schoolName: schoolNameInput.value.trim(),
                     subjectName: subjectNameInput.value.trim(),
+                    score: scoreInput.value.trim(),
                     examMonth: examMonthInput.value.trim()
                 };
 
-                // 建構 System Instruction (嚴格遵循教育中心管理層要求與參考格式)
+                // 根據選擇的科目動態建構專屬格式與參考範本
+                let subjectReferenceGuide = '';
+                if (metadata.subjectName === '數學') {
+                    subjectReferenceGuide = `
+【數學科專屬格式與參考範本】（未必每次都有每題詳細分析，亦可以是整體做卷表現，視乎導師錄音內容靈活調整）：
+～🎯學生考試卷跟進🎯～
+學生： 柯苡琛
+年級： P5
+科目： 數學
+分數： 73分
+導師： Dr. Leung
+*試卷跟進：*
+1. 短答部分：56/70 
+• 14. 分數加減：根據答案，同學把分數加減當作分數乘法，可能作答時過於心急，未有看清楚題目，屬大意錯誤。
+• 15. 分數加減：根據答案，同學做到最後的運算是漏把2加到整數部份，屬大意錯誤。
+• 29. 組合圖形面積：根據同學算草，同學誤將計算正確的高錯誤當成平行四邊形的底邊長度，屬大意錯誤。
+2. 列式計算題：10/20 
+• 37. 面積：算式漏把右下角的三角形面積減去，而老師並沒有為正確計算梯形面積的部份局部給予分數。
+• 39. 方程：表現良好，能正確設題並求解。
+
+*分析及改善方法：*
+苡琛的數學整體根底不弱，但以下部份需要改進：
+1. 分數基本四則運算的錯誤較多，需要多加練習。
+2. 面積的題目失分稍多，建議多做一些這個課題的練習，並且熟背各圖形面積的公式。
+3. 每次寫最後答案前，建議多花一兩秒觀察答案是否還可以被簡化。(尤其是分數及代數的題目)
+4. 根據同學的算草及答案，基本上真係唔識嘅錯只有10分左右，其餘都係唔小心為主。苡琛平時上堂做數都好積極，解題能力同運算速度不俗，但做做下會分心談話，容易有大意錯，所以反而要練好基本功同埋訓練好做數時嘅專注力。苡琛是有能力爭取高分的，加油！💪`;
+                } else if (metadata.subjectName === '英文') {
+                    subjectReferenceGuide = `
+【英文科專屬格式與參考範本】（未必每次都有每題詳細分析，亦可以是整體做卷表現，視乎導師錄音內容靈活調整）：
+*～🎯 3月 試卷跟進🎯～*
+*學生：* 陳祉淘
+*年級：* P2
+*科目：* 英文
+*分數：* 91/100
+*導師：* Miss Chan
+
+*試卷檢討：*
+A. 不供詞填充（10/10）
+- 熟悉課程用詞(職業/天氣)及串法👍
+B. 問答句式仿作（9.5/10）
+- 表現不錯👍有先參照例題
+- sisters -> they 他們
+C. 時態 (5.5/10)
+- 留意逗句大小寫
+- （be not) be-> is/am/are 加not 即可
+- he/she/it時要加s
+- 記住三部曲：Look!-> is/am/are + 動詞 +ing
+D. 介詞（12/12）
+- 表現很好👍
+E. 改錯處(10/12)
+- 表現相當不錯👍
+- we -> our 我們的
+G. 長答閱讀理解1（11.5/12）
+- 表現非常好👍熟悉完整句子結構
+
+*改善方法：*
+1. 進一步記熟時態口訣（is/am/are + 動詞 +ing/he/she/it時要加s）
+2. 養成多圈關鍵字(Mum/look/listen/now...)的習慣，進一步減少錯誤💪💪`;
+                } else if (metadata.subjectName === '中文') {
+                    subjectReferenceGuide = `
+【中文科專屬格式與參考範本】（未必每次都有每題詳細分析，亦可以是整體做卷表現，視乎導師錄音內容靈活調整）：
+*～🎯 P5 3月 試卷跟進🎯～* 
+*學生：* 周嘉豪
+*學校：* 柏德（P5）
+*科目：* 中文
+*分數：* 74/100
+*導師：* Miss Wong
+ 
+*試卷檢討：*
+1.*填充* （4/10）
+- 不會「劇烈」、「舉世無雙」、「急轉直下」
+2.*成語* （9/10）👍🏻
+- 寫錯「渴」字，扣1分
+3.*標點符號* (3/6）
+- 未能掌握「書名號」和「破折號」
+4.*重組句子* （6/6）👍🏻
+7.*古詩：示兒* （9/15）
+- 其中一題問「詩人未能看見國家統一，心情怎樣？」選擇有「平靜/ 開心 /悲痛 / 興奮」答案相對明顯，但嘉豪選了「開心」
+8.*閱讀理解1: 想起野菊花* （15/16）
+- 能掌握「填充題」，但「痊」字寫錯-1
+- 5道「選擇題」表現良好，全對👍🏻
+
+*改善方法：*
+1. 務必認真寫字，有3分屬錯字分
+2. 請提早溫習「課文詞語」，這次失去6分
+3. 需要深入了解「古詩」內容，該部分分數很「貴」，錯1題扣3分，可以上網搜尋古詩背景
+4. 需要加強標點訓練
+
+從試卷上看到嘉豪「閱讀理解」的「選擇題」明顯進步了不少🧡針對以上事項作出改善，會有更大的進步，請繼續加油努力💪🏻👍🏻`;
+                } else if (metadata.subjectName === '中文作文') {
+                    subjectReferenceGuide = `
+【中文作文科專屬格式與參考範本】（未必每次都有每題詳細分析，亦可以是整體做卷/寫作表現，視乎導師錄音內容靈活調整）：
+*～🎯學生學習及寫作表現跟進🎯～*
+*學生：* 方譽樺
+*年級：* P5
+*科目：* 中文作文
+*分數：* 86分
+*導師：* Miss Lee
+
+*首堂課堂表現：*
+（根據錄音描述：例如字體、字速、課堂專注度、審題能力、實用文格式、文章結構是否掌握、錯別字情況，以及需要如何用更高階的字句潤色文章等）
+
+*跟進中/將跟進：*
+1. 提供高年級寫作框架範例（如「起承轉合」結構），幫助學生理清思路，縮短構思時間。
+2. 每堂課會教授不同好詞好句（如描寫「憤怒」的「怒不可遏」「火冒三丈」等），要求學生運用在當堂練習中。
+3. 邊教邊批改，即時提供優化建議。
+
+*在家配合：*
+🗣️ 每日抽5-10分鐘朗讀範文（課堂筆記/課文）學習範文的描寫手法與詞語運用，累積寫作素材與高年級表達技巧。
+📝 完成作文後養成朗讀檢查的習慣：
+1️⃣ 檢查錯別字
+2️⃣ 調整不通順的語句，嘗試加入課堂所學的好詞佳句或修辭手法潤色文章。`;
+                } else if (metadata.subjectName === '英文作文') {
+                    subjectReferenceGuide = `
+【英文作文科專屬格式與參考範本】（參考中文作文的結構化風格，套用於英文寫作跟進）：
+*～🎯學生學習及英文寫作跟進🎯～* 
+*學生：* （學生名稱）
+*年級：* （年級）
+*科目：* 英文作文
+*分數：* （分數）
+*導師：* （導師名稱）
+
+*表現及寫作分析：*
+（根據錄音描述：例如審題與內容切題度 Content、文法與時態準確度 Language/Tenses、句式多樣性、串字 Spelling、段落結構 Organisation 等）
+
+*跟進中/將跟進：*
+1. （導師針對學生弱點的跟進計劃，如提供英文寫作框架 Mind-map、教授高分連接詞及好詞佳句 Vocabulary/Idioms）
+2. （邊教邊批改，針對常犯文法錯誤如時態/單複數進行即時強化）
+
+*在家配合：*
+🗣️ 鼓勵平日多閱讀英文短文或範文，累積常用句型與生字。
+📝 完成作文後養成檢查習慣（Proofreading）：檢查時態一致性（Tenses）、主謂一致（Subject-Verb Agreement）及串字。`;
+                } else {
+                    subjectReferenceGuide = `
+【通用試後跟進參考範本】：
+*～🎯目標星級教育中心 • 試後跟進🎯～*
+*學生：* （學生名稱）
+*學校：* （學校名稱）
+*年級：* （年級）
+*科目：* （科目名稱）
+*分數：* （分數）
+*考試月份：* （考試月份）
+*導師：* （導師名稱）
+
+*📋 試卷表現跟進：*
+（根據錄音內容整理：可以是逐部分/逐題的詳細失分分析，亦可以是整體做卷表現與難度評估，視乎導師錄音內容而定）
+
+*💡 分析及改善方案：*
+1. （針對弱點或失分原因的具體分析）
+2. （導師接下來的教學調整與跟進計劃，例如會加強哪類題型操練、如何在下次考試前改善）
+3. （平時表現 vs 臨場發揮觀察，及需要家長配合/鼓勵的地方）
+
+（結尾加上正面的鼓勵說話，展現對學生的信心！）💪✨`;
+                }
+
+                // 建構 System Instruction (嚴格遵循教育中心管理層要求與科目參考格式)
                 const systemPrompt = `你是香港「目標星級教育中心」的資深教學顧問及導師助理。你的任務是聆聽導師口頭描述學生學校考試卷的錄音（及參考文字補充），並整理成一則專業、誠懇、具建設性的 WhatsApp 訊息發送給學生家長。
 
 【核心溝通原則與管理層要求】（必須嚴格遵守）：
@@ -585,29 +841,14 @@
 3. **負責任的語氣**：切忌推卸責任或「事後孔明」式指責學生，要讓家長感受到中心與導師非常上心、有計劃地陪伴學生進步。
 4. **語言與格式**：
    - 使用地道、專業、親切的香港書面語（可保留自然親切的香港教育界用語，避免生硬翻譯腔）。
-   - 適量加入適當的 Emoji（如 🎯、💪、✨、📝、💡 等）增強親切感與鼓勵性，並善用 WhatsApp 粗體符號（*文字*）突出重點。
+   - 適量加入適當的 Emoji（如 🎯、💪、✨、👍、👍🏻、🧡、🗣️、📝 等）增強親切感與鼓勵性。
+   - **星號（*）使用嚴格規範（極重要）**：星號 \`*\` **純粹只能成對用於 WhatsApp 粗體標示**重要詞語或標題（例如 \`*試卷檢討：*\`、\`*改善方法：*\`），**除此用途外，嚴禁使用任何 \`*\` 符號**！絕對不可用 \`*\` 作為項目符號（項目符號請一律使用 \`•\`、\`-\` 或數字 \`1. 2. 3.\`），亦不可出現單獨或未成對的 \`*\`（例如不可寫 \`sister*s*\` 或單邊 \`表現：*\`），確保貼上 WhatsApp 時粗體格式不會錯亂。
    - **資訊顯示規則（極重要）**：
-     基本資料包括：「學生」、「就讀學校」、「年級」（如有提及）、「科目」（可連同分數，如：數學（73分））、「考試月份/評估」、「導師」（必須顯示導師名稱以方便家長跟進，若表單未填則從錄音提取；若錄音亦無提及導師名稱，則在末尾署名「目標星級教育中心 導師團隊」）。
-     **對於「學生名稱、學校名稱、考試科目、考試月份」這幾項資料：若導師在表單沒有填寫，請嘗試從錄音中分析提取；如果表單沒填且錄音中也未能分析出來，請「完全不要」在訊息中顯示該欄位（切勿顯示「未提供」、「不詳」或留白冒號）。**
+     基本資料包括：「學生」、「學校」、「年級」（如有提及）、「科目」、「分數」（**「分數」必須獨立一行顯示在「科目」的下一行，不要括號寫在科目同一行**）、「考試月份」（可融入標題或獨立一行）、「導師」（必須顯示導師名稱以方便家長跟進，若表單未填則從錄音提取；若錄音亦無提及導師名稱，則在末尾署名「目標星級教育中心 導師團隊」）。
+     **對於「學生名稱、學校名稱、考試科目、分數、考試月份」這幾項資料：若導師在表單沒有填寫，請嘗試從錄音中分析提取；如果表單沒填且錄音中也未能分析出來，請「完全不要」在訊息中顯示該欄位（切勿顯示「未提供」、「不詳」或留白冒號）。**
+   - **靈活度**：請參考下方對應科目的排版與語氣風格，但**必須完全忠於導師在錄音中實際提到的內容**（例如錄音只有整體表現評價而沒有逐題分數時，就以整體表現分點呈現，切勿自行捏造不存在的題號或分數）。
 
-【參考訊息結構與風格範例】：
-～🎯目標星級教育中心 • 試後跟進🎯～
-學生： 柯苡琛
-學校： 某某小學
-年級： P5
-科目： 數學（73分）
-考試月份： 11月
-導師： Dr. Leung
-
-📋 *試卷表現跟進：*
-（根據錄音內容整理：可以是逐部分/逐題的詳細失分分析，亦可以是整體做卷表現與難度評估，視乎導師錄音內容而定）
-
-💡 *分析及改善方案：*
-1. （針對弱點或失分原因的具體分析）
-2. （導師接下來的教學調整與跟進計劃，例如會加強哪類題型操練、如何在下次考試前改善）
-3. （平時表現 vs 臨場發揮觀察，及需要家長配合/鼓勵的地方）
-
-（結尾加上正面的鼓勵說話，展現對學生的信心！）💪✨
+${subjectReferenceGuide}
 
 請直接輸出最終可以複製發送的 WhatsApp 訊息內容，不要包含任何額外的開場白或解釋文字。`;
 
@@ -617,6 +858,7 @@
                 userPromptText += `- 學生名稱：${metadata.studentName || '（未填寫，請從錄音分析，若無則隱藏此欄）'}\n`;
                 userPromptText += `- 學校名稱：${metadata.schoolName || '（未填寫，請從錄音分析，若無則隱藏此欄）'}\n`;
                 userPromptText += `- 考試科目：${metadata.subjectName || '（未填寫，請從錄音分析，若無則隱藏此欄）'}\n`;
+                userPromptText += `- 考試分數：${metadata.score || '（未填寫，請從錄音分析，若無則隱藏此欄）'}\n`;
                 userPromptText += `- 考試月份：${metadata.examMonth || '（未填寫，請從錄音分析，若無則隱藏此欄）'}\n`;
 
                 if (extraNotes) {
@@ -628,11 +870,9 @@
                 // 如果有錄音，加入 inlineData
                 if (audioBlob) {
                     const base64Audio = await blobToBase64(audioBlob);
-                    // 清理 mimeType 參數 (例如移除 ;codecs=opus 以確保 API 穩定識別)
-                    const cleanMimeType = audioMimeType.split(';')[0] || 'audio/webm';
                     parts.push({
                         inlineData: {
-                            mimeType: cleanMimeType,
+                            mimeType: 'audio/wav',
                             data: base64Audio
                         }
                     });
@@ -640,8 +880,7 @@
 
                 // 取得 API Key (優先使用用戶輸入的，否則留空交由環境提供)
                 const apiKey = customApiKeyInput.value.trim() || "";
-                const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
-
+                
                 const payload = {
                     contents: [{ role: 'user', parts: parts }],
                     systemInstruction: {
@@ -649,11 +888,15 @@
                     }
                 };
 
-                const result = await fetchWithRetry(apiUrl, {
+                const requestOptions = {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify(payload)
-                });
+                };
+
+                // 統一使用支援音訊的 gemini-3-flash-preview 模型，並具備自動重試機制
+                const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+                const result = await fetchWithRetry(apiUrl, requestOptions, 3);
 
                 const generatedText = result?.candidates?.[0]?.content?.parts?.[0]?.text;
 
@@ -668,13 +911,21 @@
                 showToast('WhatsApp 跟進訊息已成功生成！', 'success');
 
             } catch (error) {
-                console.error('生成失敗:', error);
-                let errorMsg = '生成訊息時發生錯誤，請檢查網絡連線或 API Key 設定。';
-                if (error.message.includes('400') || error.message.includes('403')) {
-                    errorMsg = 'API Key 無效或未設定，請點擊右上角「API 設定」輸入有效的 Gemini API Key。';
+                console.error('生成失敗詳細原因:', error);
+                const msg = error.message || '';
+                if (msg.includes('User location is not supported')) {
+                    displayMsg = '地區限制：Google Gemini API 暫不支援香港 IP 直接連線。請開啟 VPN（如連接至台灣、日本或新加坡）後再試，或清空自訂 API Key 使用系統預設通道。';
+                } else if (msg.includes('API key not valid') || msg.includes('API_KEY_INVALID') || error.status === 403) {
+                    displayMsg = 'API Key 無效或權限不足，請點擊右上角「API 設定」檢查您的 Gemini API Key。';
                     apiSection.classList.remove('hidden');
+                } else if (error.status === 429 || msg.includes('Quota') || msg.includes('rate limit')) {
+                    displayMsg = 'API 請求過於頻繁（已達免費版每分鐘上限），請稍等約 30 秒後再按生成！';
+                } else if (error.status === 400) {
+                    displayMsg = `請求參數錯誤 (${msg})，建議點擊「刪除並重新錄音」再試一次。`;
+                } else {
+                    displayMsg = `生成失敗：${msg || '請檢查網絡連線後重試'}`;
                 }
-                showToast(errorMsg, 'error');
+                showToast(displayMsg, 'error');
             } finally {
                 loadingOverlay.classList.add('hidden');
             }
