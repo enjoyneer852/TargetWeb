@@ -59,20 +59,20 @@
 <body class="bg-slate-50 text-slate-800 antialiased min-h-screen flex flex-col">
 
     <!-- 頂部導覽列 -->
-    <header class="bg-gradient-to-r from-brand-700 to-brand-900 text-white shadow-md sticky top-0 z-30">
+    <header class="bg-gradient-to-r from-brand-900 to-brand-700 text-white shadow-md sticky top-0 z-30">
         <div class="max-w-3xl mx-auto px-4 py-3.5 flex items-center justify-between">
             <div class="flex items-center space-x-2.5">
-                <div class="bg-star-400 text-brand-900 p-1.5 rounded-xl shadow-sm">
-                    <i data-lucide="star" class="w-6 h-6 fill-current"></i>
+                <div class="bg-star-400 text-brand-900 p-1.5 rounded-lg shadow-sm">
+                    <i data-lucide="star" class="w-5 h-5 fill-current"></i>
                 </div>
                 <div>
                     <h1 class="font-bold text-lg tracking-wide leading-tight">目標星級教育中心</h1>
-                    <p class="text-xs text-brand-100 font-medium">試後跟進語音轉 WhatsApp 助手</p>
+                    <p id="headerSubtitle" class="text-xs text-brand-100 font-medium">試後跟進語音轉 WhatsApp 助手</p>
                 </div>
             </div>
-            <button id="toggleApiBtn" class="text-xs bg-white/10 hover:bg-white/20 text-white px-3 py-1.5 rounded-lg flex items-center gap-1.5 transition">
+            <button id="toggleApiBtn" class="text-xs bg-white/15 hover:bg-white/25 text-white px-3 py-1.5 rounded-lg flex items-center gap-1.5 transition">
                 <i data-lucide="key" class="w-3.5 h-3.5"></i>
-                <span class="hidden sm:inline">API 設定</span>
+                <span>API 設定</span>
             </button>
         </div>
     </header>
@@ -96,6 +96,18 @@
 
     <!-- 主內容區 -->
     <main class="flex-1 max-w-3xl w-full mx-auto px-4 py-6 space-y-6">
+
+        <!-- 模式切換分頁列 -->
+        <div class="bg-slate-200/80 p-1.5 rounded-2xl grid grid-cols-2 gap-1.5 shadow-inner">
+            <button id="modeExamBtn" type="button" class="py-2.5 px-3 rounded-xl font-bold text-sm flex items-center justify-center gap-2 transition-all bg-white text-brand-700 shadow-sm">
+                <i data-lucide="file-check-2" class="w-4 h-4"></i>
+                <span>試後跟進助手</span>
+            </button>
+            <button id="modeDailyBtn" type="button" class="py-2.5 px-3 rounded-xl font-bold text-sm flex items-center justify-center gap-2 transition-all text-slate-600 hover:text-slate-800">
+                <i data-lucide="sparkles" class="w-4 h-4"></i>
+                <span>日常課堂學習評語</span>
+            </button>
+        </div>
 
         <!-- 步驟 1：選填資料區 -->
         <section class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-5">
@@ -124,7 +136,7 @@
                     <label for="studentName" class="block text-xs font-semibold text-slate-600 mb-1">學生名稱</label>
                     <div class="relative">
                         <i data-lucide="graduation-cap" class="w-4 h-4 text-slate-400 absolute left-3 top-2.5"></i>
-                        <input type="text" id="studentName" placeholder="例：柯苡琛" class="w-full pl-9 pr-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-500 transition">
+                        <input type="text" id="studentName" placeholder="例：陳大文" class="w-full pl-9 pr-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-500 transition">
                     </div>
                 </div>
 
@@ -133,7 +145,7 @@
                     <label for="schoolName" class="block text-xs font-semibold text-slate-600 mb-1">就讀學校</label>
                     <div class="relative">
                         <i data-lucide="school" class="w-4 h-4 text-slate-400 absolute left-3 top-2.5"></i>
-                        <input type="text" id="schoolName" placeholder="例：某某小學" class="w-full pl-9 pr-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-500 transition">
+                        <input type="text" id="schoolName" placeholder="例：香港目標小學" class="w-full pl-9 pr-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-500 transition">
                     </div>
                 </div>
 
@@ -161,9 +173,9 @@
                     </div>
                 </div>
 
-                <!-- 考試科目 -->
+                <!-- 考試科目 / 科目 -->
                 <div>
-                    <label for="subjectName" class="block text-xs font-semibold text-slate-600 mb-1">考試科目</label>
+                    <label id="subjectLabel" for="subjectName" class="block text-xs font-semibold text-slate-600 mb-1">考試科目</label>
                     <div class="relative">
                         <i data-lucide="book-open" class="w-4 h-4 text-slate-400 absolute left-3 top-2.5 pointer-events-none"></i>
                         <select id="subjectName" class="w-full pl-9 pr-8 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-500 transition appearance-none cursor-pointer">
@@ -179,8 +191,8 @@
                     </div>
                 </div>
 
-                <!-- 分數 -->
-                <div>
+                <!-- 分數 (僅試後跟進模式顯示) -->
+                <div id="scoreFieldContainer">
                     <label for="scoreInput" class="block text-xs font-semibold text-slate-600 mb-1">分數</label>
                     <div class="relative">
                         <i data-lucide="award" class="w-4 h-4 text-slate-400 absolute left-3 top-2.5"></i>
@@ -188,12 +200,52 @@
                     </div>
                 </div>
 
-                <!-- 考試月份 -->
-                <div>
+                <!-- 考試月份 (僅試後跟進模式顯示) -->
+                <div id="examMonthFieldContainer">
                     <label for="examMonth" class="block text-xs font-semibold text-slate-600 mb-1">考試月份 / 評估名稱</label>
                     <div class="relative">
                         <i data-lucide="calendar" class="w-4 h-4 text-slate-400 absolute left-3 top-2.5"></i>
                         <input type="text" id="examMonth" placeholder="例：2026年11月 / 上學期期考" class="w-full pl-9 pr-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-500 transition">
+                    </div>
+                </div>
+            </div>
+
+            <!-- 三項核心能力評分 (僅日常課堂學習評語模式顯示，全為選填，10分滿分) -->
+            <div id="dailyRatingsContainer" class="hidden mt-4 pt-4 border-t border-slate-100">
+                <div class="flex items-center justify-between mb-2.5">
+                    <span class="text-xs font-bold text-brand-800 flex items-center gap-1.5">
+                        <i data-lucide="bar-chart-3" class="w-4 h-4 text-star-500"></i> 三項核心能力評分 <span class="font-normal text-slate-500">(選填，10分為滿分，可填小數如 8.5)</span>
+                    </span>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+                    <!-- 專注度 -->
+                    <div>
+                        <label for="ratingFocus" class="block text-xs font-semibold text-slate-600 mb-1">專注度 (滿分 10)</label>
+                        <div class="relative flex items-center">
+                            <i data-lucide="target" class="w-4 h-4 text-slate-400 absolute left-3 pointer-events-none"></i>
+                            <input type="number" id="ratingFocus" min="0" max="10" step="0.5" placeholder="例：8.5" class="w-full pl-9 pr-12 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-500 transition">
+                            <span class="text-xs font-semibold text-slate-400 absolute right-3 pointer-events-none">/ 10</span>
+                        </div>
+                    </div>
+
+                    <!-- 主動性 -->
+                    <div>
+                        <label for="ratingInitiative" class="block text-xs font-semibold text-slate-600 mb-1">主動性 (滿分 10)</label>
+                        <div class="relative flex items-center">
+                            <i data-lucide="hand" class="w-4 h-4 text-slate-400 absolute left-3 pointer-events-none"></i>
+                            <input type="number" id="ratingInitiative" min="0" max="10" step="0.5" placeholder="例：8" class="w-full pl-9 pr-12 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-500 transition">
+                            <span class="text-xs font-semibold text-slate-400 absolute right-3 pointer-events-none">/ 10</span>
+                        </div>
+                    </div>
+
+                    <!-- 理解能力 -->
+                    <div>
+                        <label for="ratingComprehension" class="block text-xs font-semibold text-slate-600 mb-1">理解能力 (滿分 10)</label>
+                        <div class="relative flex items-center">
+                            <i data-lucide="brain" class="w-4 h-4 text-slate-400 absolute left-3 pointer-events-none"></i>
+                            <input type="number" id="ratingComprehension" min="0" max="10" step="0.5" placeholder="例：9.5" class="w-full pl-9 pr-12 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-500 transition">
+                            <span class="text-xs font-semibold text-slate-400 absolute right-3 pointer-events-none">/ 10</span>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -204,15 +256,15 @@
             <div class="flex items-center justify-between mb-3">
                 <div class="flex items-center gap-2">
                     <span class="bg-brand-100 text-brand-700 font-bold text-xs w-6 h-6 rounded-full flex items-center justify-center">2</span>
-                    <h2 class="font-bold text-base text-slate-800">口頭描述試卷情況</h2>
+                    <h2 id="step2Title" class="font-bold text-base text-slate-800">口頭描述試卷情況</h2>
                 </div>
                 <span id="recordingStatusBadge" class="text-xs font-medium px-2.5 py-1 rounded-full bg-slate-100 text-slate-500">
                     準備就緒
                 </span>
             </div>
 
-            <!-- 錄音提示小錦囊 -->
-            <div class="bg-brand-50/70 border border-brand-100 rounded-xl p-3.5 mb-5 text-xs text-brand-900 space-y-1.5">
+            <!-- 錄音提示小錦囊 (試後跟進模式) -->
+            <div id="examTipsBox" class="bg-brand-50/70 border border-brand-100 rounded-xl p-3.5 mb-5 text-xs text-brand-900 space-y-1.5">
                 <p class="font-bold flex items-center gap-1.5 text-brand-700">
                     <i data-lucide="lightbulb" class="w-4 h-4 text-star-500"></i> 錄音小貼士（可直接用廣東話自然講述）：
                 </p>
@@ -220,6 +272,18 @@
                     <li><b>分數與對比：</b>今次分數（如 73分）、對比上次進步定退步、試卷整體難度。</li>
                     <li><b>試卷分析：</b>各部分得分或主要失分題目（是「唔識做」定「大意/心急/睇錯題目」？）。</li>
                     <li><b>教學跟進（重要）：</b>導師打算<b>點樣調整教學/幫學生改善</b>（如加強操練邊類題目、訓練專注力），並希望<b>家長點樣配合</b>。</li>
+                </ul>
+            </div>
+
+            <!-- 錄音提示小錦囊 (日常課堂學習評語模式) -->
+            <div id="dailyTipsBox" class="hidden bg-brand-50/70 border border-brand-100 rounded-xl p-3.5 mb-5 text-xs text-brand-900 space-y-1.5">
+                <p class="font-bold flex items-center gap-1.5 text-brand-700">
+                    <i data-lucide="lightbulb" class="w-4 h-4 text-star-500"></i> 日常課堂評語錄音小貼士（可直接用廣東話自然講述）：
+                </p>
+                <ul class="list-disc list-inside space-y-1 text-slate-700 pl-1">
+                    <li><b>課堂表現：</b>平時上堂專注度如何、是否主動發問或參與討論、理解新課題的速度。</li>
+                    <li><b>學習進度與亮點：</b>近期默書/小測/練習表現、字體或做題習慣有沒有進步的地方。</li>
+                    <li><b>跟進與家校配合：</b>導師接下來會重點鞏固哪方面，以及建議家長在家如何鼓勵或配合溫習。</li>
                 </ul>
             </div>
 
@@ -250,7 +314,7 @@
 
             <!-- 額外文字補充 / 備用輸入框 -->
             <div class="mt-4">
-                <label for="extraNotes" class="block text-xs font-semibold text-slate-600 mb-1">
+                <label id="extraNotesLabel" for="extraNotes" class="block text-xs font-semibold text-slate-600 mb-1">
                     文字補充 <span class="font-normal text-slate-400">(選填：如不方便錄音，或想補充特定題號/分數細節，可直接在此輸入)</span>
                 </label>
                 <textarea id="extraNotes" rows="2" placeholder="例：第14、15題分數加減大意錯；平時上堂做數好快但容易分心，下次考前會同佢操多兩份模擬卷..." class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-500 transition"></textarea>
@@ -316,7 +380,7 @@
             <div class="w-12 h-12 border-4 border-brand-100 border-t-brand-600 rounded-full animate-spin"></div>
             <div>
                 <h3 class="font-bold text-slate-800 text-base">AI 導師助理正在整理報告...</h3>
-                <p class="text-xs text-slate-500 mt-1">正在聆聽錄音、分析失分原因並撰寫專業家長建議，請稍候約 10-30 秒。</p>
+                <p class="text-xs text-slate-500 mt-1">正在聆聽錄音、分析內容並撰寫專業家長建議，請稍候約 10-30 秒。</p>
             </div>
         </div>
     </div>
@@ -325,21 +389,26 @@
         // 初始化 Lucide 圖示
         lucide.createIcons();
 
-        // 狀態變數 (改用 AudioContext 錄製標準 WAV，確保 100% 跨裝置與 Gemini API 相容)
+        // 狀態變數 (使用 AudioContext 錄製標準 WAV，確保 100% 跨裝置與 Gemini API 相容)
+        let currentMode = 'exam'; // 'exam' (試後跟進) | 'daily' (日常課堂學習評語)
         let audioContext = null;
         let mediaStream = null;
         let scriptProcessor = null;
         let audioInput = null;
         let leftChannelData = [];
         let recordingLength = 0;
-        let sampleRate = 16000;
+        let isRecording = false;
         let audioBlob = null;
         let audioMimeType = 'audio/wav';
-        let isRecording = false;
+        let sampleRate = 16000;
         let timerInterval = null;
         let secondsElapsed = 0;
 
         // DOM 元素
+        const headerSubtitle = document.getElementById('headerSubtitle');
+        const modeExamBtn = document.getElementById('modeExamBtn');
+        const modeDailyBtn = document.getElementById('modeDailyBtn');
+
         const toggleApiBtn = document.getElementById('toggleApiBtn');
         const apiSection = document.getElementById('apiSection');
         const customApiKeyInput = document.getElementById('customApiKey');
@@ -349,10 +418,22 @@
         const studentNameInput = document.getElementById('studentName');
         const schoolNameInput = document.getElementById('schoolName');
         const gradeLevelInput = document.getElementById('gradeLevel');
+        const subjectLabel = document.getElementById('subjectLabel');
         const subjectNameInput = document.getElementById('subjectName');
+        const scoreFieldContainer = document.getElementById('scoreFieldContainer');
         const scoreInput = document.getElementById('scoreInput');
+        const examMonthFieldContainer = document.getElementById('examMonthFieldContainer');
         const examMonthInput = document.getElementById('examMonth');
+        const dailyRatingsContainer = document.getElementById('dailyRatingsContainer');
+        const ratingFocusInput = document.getElementById('ratingFocus');
+        const ratingInitiativeInput = document.getElementById('ratingInitiative');
+        const ratingComprehensionInput = document.getElementById('ratingComprehension');
         const clearFieldsBtn = document.getElementById('clearFieldsBtn');
+
+        const step2Title = document.getElementById('step2Title');
+        const examTipsBox = document.getElementById('examTipsBox');
+        const dailyTipsBox = document.getElementById('dailyTipsBox');
+        const extraNotesLabel = document.getElementById('extraNotesLabel');
 
         const recordBtn = document.getElementById('recordBtn');
         const recordIcon = document.getElementById('recordIcon');
@@ -381,6 +462,51 @@
             const savedKey = localStorage.getItem('tsec_gemini_api_key');
             if (savedKey) customApiKeyInput.value = savedKey;
         });
+
+        // 模式切換邏輯
+        function switchMode(mode) {
+            currentMode = mode;
+            if (mode === 'exam') {
+                // 分頁按鈕樣式
+                modeExamBtn.className = 'py-2.5 px-3 rounded-xl font-bold text-sm flex items-center justify-center gap-2 transition-all bg-white text-brand-700 shadow-sm';
+                modeDailyBtn.className = 'py-2.5 px-3 rounded-xl font-bold text-sm flex items-center justify-center gap-2 transition-all text-slate-600 hover:text-slate-800';
+                
+                // 標題與欄位顯示切換
+                headerSubtitle.textContent = '試後跟進語音轉 WhatsApp 助手';
+                subjectLabel.textContent = '考試科目';
+                scoreFieldContainer.classList.remove('hidden');
+                examMonthFieldContainer.classList.remove('hidden');
+                dailyRatingsContainer.classList.add('hidden');
+
+                // 步驟 2 提示切換
+                step2Title.textContent = '口頭描述試卷情況';
+                examTipsBox.classList.remove('hidden');
+                dailyTipsBox.classList.add('hidden');
+                extraNotesLabel.innerHTML = '文字補充 <span class="font-normal text-slate-400">(選填：如不方便錄音，或想補充特定題號/分數細節，可直接在此輸入)</span>';
+                extraNotesInput.placeholder = '例：第14、15題分數加減大意錯；平時上堂做數好快但容易分心，下次考前會同佢操多兩份模擬卷...';
+            } else {
+                // 分頁按鈕樣式
+                modeDailyBtn.className = 'py-2.5 px-3 rounded-xl font-bold text-sm flex items-center justify-center gap-2 transition-all bg-white text-brand-700 shadow-sm';
+                modeExamBtn.className = 'py-2.5 px-3 rounded-xl font-bold text-sm flex items-center justify-center gap-2 transition-all text-slate-600 hover:text-slate-800';
+
+                // 標題與欄位顯示切換
+                headerSubtitle.textContent = '日常課堂學習評語語音轉 WhatsApp 助手';
+                subjectLabel.textContent = '科目';
+                scoreFieldContainer.classList.add('hidden');
+                examMonthFieldContainer.classList.add('hidden');
+                dailyRatingsContainer.classList.remove('hidden');
+
+                // 步驟 2 提示切換
+                step2Title.textContent = '口頭描述學生日常課堂表現';
+                examTipsBox.classList.add('hidden');
+                dailyTipsBox.classList.remove('hidden');
+                extraNotesLabel.innerHTML = '文字補充 <span class="font-normal text-slate-400">(選填：如不方便錄音，或想補充課堂具體觀察，可直接在此輸入)</span>';
+                extraNotesInput.placeholder = '例：最近上堂主動舉手答問題，做應用題理解快咗好多，但抄寫步驟時有時心急，已提醒佢做完要覆核...';
+            }
+        }
+
+        modeExamBtn.addEventListener('click', () => switchMode('exam'));
+        modeDailyBtn.addEventListener('click', () => switchMode('daily'));
 
         // 自動儲存導師名稱
         tutorNameInput.addEventListener('input', () => {
@@ -434,7 +560,10 @@
             subjectNameInput.value = '';
             scoreInput.value = '';
             examMonthInput.value = '';
-            showToast('已清空學生與考試資料', 'info');
+            ratingFocusInput.value = '';
+            ratingInitiativeInput.value = '';
+            ratingComprehensionInput.value = '';
+            showToast(currentMode === 'exam' ? '已清空學生與考試資料' : '已清空學生資料與能力評分', 'info');
         });
 
         // 格式化計時器
@@ -651,40 +780,105 @@
                     gradeLevel: gradeLevelInput.value.trim(),
                     subjectName: subjectNameInput.value.trim(),
                     score: scoreInput.value.trim(),
-                    examMonth: examMonthInput.value.trim()
+                    examMonth: examMonthInput.value.trim(),
+                    ratingFocus: ratingFocusInput.value.trim(),
+                    ratingInitiative: ratingInitiativeInput.value.trim(),
+                    ratingComprehension: ratingComprehensionInput.value.trim()
                 };
 
-                // 根據選擇的科目動態建構專屬格式與參考範本
-                let subjectReferenceGuide = '';
-                if (metadata.subjectName === '數學') {
-                    subjectReferenceGuide = `
+                let systemPrompt = '';
+                let userPromptText = '';
+
+                if (currentMode === 'daily') {
+                    // ==================== 模式 B：日常課堂學習評語 ====================
+                    systemPrompt = `你是香港「目標星級教育中心」的資深教學顧問及導師助理。你的任務是聆聽導師口頭描述學生平日補習課堂的日常學習狀況（及參考文字補充），並整理成一則專業、溫暖、親切且具鼓勵性的「日常課堂學習評語」WhatsApp 訊息發送給學生家長，讓家長緊貼小朋友平時的學習進度與狀態。
+
+【核心溝通原則與管理層要求】（必須嚴格遵守）：
+1. **客觀肯定與正面引導**：
+   - 先肯定學生在課堂上的優點、努力或進步之處（例如專注力提升、勇於發問、字體工整、做題速度或理解力進步等）。
+   - 若學生有需要改善的地方（例如容易分心、做題心急大意、基礎概念未穩等），導師必須展現積極承擔的態度：
+     1️⃣ **指出觀察與原因**
+     2️⃣ **導師跟進方式**（說明導師在日常課堂上會如何引導、調整教學或加強操練去幫助學生）
+     3️⃣ **家校配合建議**（溫和提出家長在日常生活中可以如何鼓勵或配合）
+2. **語言與格式**：
+   - 使用地道、專業、親切的香港書面語，語氣溫暖有愛心，切忌生硬或指責。
+   - 適量加入適當的 Emoji（如 🌟、🎯、📚、💪、✨、👍🏻、🧡、🗣️、📝 等）增強親切感與鼓勵性。
+   - **星號（*）使用嚴格規範（極重要）**：星號 \`*\` **純粹只能成對用於 WhatsApp 粗體標示**重要詞語或標題（例如 \`*課堂表現觀察：*\`、\`*學習強項與進步：*\`、\`*重點跟進與改善方向：*\`），**除此用途外，嚴禁使用任何 \`*\` 符號**！絕對不可用 \`*\` 作為項目符號（項目符號請一律使用 \`•\`、\`-\` 或數字 \`1. 2. 3.\`），亦不可出現單獨或未成對的 \`*\`。
+   - **資訊顯示規則（極重要）**：
+     基本資料依序包括：「學生」、「學校」、「年級」（**「年級」必須獨立一行顯示在「學校」的下一行**）、「科目」、「導師」（必須顯示導師名稱以方便家長跟進，若表單未填則從錄音提取；若錄音亦無提及導師名稱，則在末尾署名「目標星級教育中心 導師團隊」）。
+     **三項核心能力評分（10分為滿分）**：包括「專注度」、「主動性」、「理解能力」（例如 \`專注度：8.5/10\`）。若導師在表單填寫了某項評分，請務必顯示；若表單未填寫，可嘗試從錄音中判斷是否有明確提及該項分數，**若表單沒填且錄音中也未提及具體分數，請完全隱藏該項評分（切勿自行捏造分數或顯示未提供）**。若三項評分皆無，則整個評分區塊都不要顯示。
+     **對於「學生名稱、學校名稱、年級、科目」這幾項資料：若導師在表單沒有填寫，請嘗試從錄音中分析提取；如果表單沒填且錄音中也未能分析出來，請「完全不要」在訊息中顯示該欄位。**
+   - **忠於事實**：完全忠於導師在錄音與文字補充中實際提到的內容，絕不捏造未提及的課堂事件或分數。
+
+【日常課堂學習評語參考範本】（視乎導師錄音內容靈活調整結構）：
+*～🌟日常課堂學習表現跟進🌟～*
+*學生：* 陳梓軒
+*學校：* 某某小學
+*年級：* P4
+*科目：* 數學
+*導師：* Miss Chan
+
+*📊 近期學習表現評分（10分滿分）：*
+• 專注度：8.5/10
+• 主動性：8/10
+• 理解能力：9.5/10
+
+*📝 課堂表現與學習進度：*
+• 梓軒近期上堂非常專注，對新課題的吸收及理解能力很強，講解完例題後很快便能掌握解題技巧👍🏻。
+• 課堂參與度高，遇到不確定的步驟會主動舉手發問，學習態度十分積極！
+• 唯一需要留意的是，做練習時偶爾因為想追求速度而略嫌心急，在最後一步計算出現小失誤。
+
+*💡 導師跟進與家校配合：*
+1. 導師在堂上會特別提醒梓軒完成每題後用幾秒鐘覆核算式，培養細心檢查的習慣。
+2. 接下來會逐步加入進階應用題，進一步發揮他的理解優勢。
+3. 建議家長在家也可多肯定梓軒近期的積極表現，鼓勵他繼續保持這份學習熱誠！💪✨
+
+請直接輸出最終可以複製發送的 WhatsApp 訊息內容，不要包含任何額外的開場白或解釋文字。`;
+
+                    userPromptText = `請根據以下提供的資料與錄音，生成給家長的「日常課堂學習評語」WhatsApp 訊息：\n\n【導師手動填寫的資料（空白代表未填寫）】：\n`;
+                    userPromptText += `- 導師名稱：${metadata.tutorName || '（未填寫，請從錄音分析）'}\n`;
+                    userPromptText += `- 學生名稱：${metadata.studentName || '（未填寫，請從錄音分析，若無則隱藏此欄）'}\n`;
+                    userPromptText += `- 學校名稱：${metadata.schoolName || '（未填寫，請從錄音分析，若無則隱藏此欄）'}\n`;
+                    userPromptText += `- 年級：${metadata.gradeLevel || '（未填寫，請從錄音分析，若無則隱藏此欄）'}\n`;
+                    userPromptText += `- 科目：${metadata.subjectName || '（未填寫，請從錄音分析，若無則隱藏此欄）'}\n`;
+                    userPromptText += `- 專注度評分（10分滿分）：${metadata.ratingFocus ? metadata.ratingFocus + '/10' : '（未填寫，若錄音無明確提及分數則隱藏此項）'}\n`;
+                    userPromptText += `- 主動性評分（10分滿分）：${metadata.ratingInitiative ? metadata.ratingInitiative + '/10' : '（未填寫，若錄音無明確提及分數則隱藏此項）'}\n`;
+                    userPromptText += `- 理解能力評分（10分滿分）：${metadata.ratingComprehension ? metadata.ratingComprehension + '/10' : '（未填寫，若錄音無明確提及分數則隱藏此項）'}\n`;
+
+                    if (extraNotes) {
+                        userPromptText += `\n【導師額外文字補充】：\n${extraNotes}\n`;
+                    }
+                } else {
+                    // ==================== 模式 A：試後跟進助手 ====================
+                    let subjectReferenceGuide = '';
+                    if (metadata.subjectName === '數學') {
+                        subjectReferenceGuide = `
 【數學科專屬格式與參考範本】（未必每次都有每題詳細分析，亦可以是整體做卷表現，視乎導師錄音內容靈活調整）：
 ～🎯學生考試卷跟進🎯～
-學生： 柯苡琛
-學校： 某某小學
-年級： P5
-科目： 數學
-分數： 73分
-導師： Dr. Leung
+*學生：* 柯苡琛
+*學校：* 某某小學
+*年級：* P5
+*科目：* 數學
+*分數：* 73分
+*導師：* Dr. Leung
+
 *試卷跟進：*
-1. 短答部分：56/70 
+1. 短答部分：56/70
 • 14. 分數加減：根據答案，同學把分數加減當作分數乘法，可能作答時過於心急，未有看清楚題目，屬大意錯誤。
 • 15. 分數加減：根據答案，同學做到最後的運算是漏把2加到整數部份，屬大意錯誤。
-• 29. 組合圖形面積：根據同學算草，同學誤將計算正確的高錯誤當成平行四邊形的底邊長度，屬大意錯誤。
-2. 列式計算題：10/20 
+2. 列式計算題：10/20
 • 37. 面積：算式漏把右下角的三角形面積減去，而老師並沒有為正確計算梯形面積的部份局部給予分數。
 • 39. 方程：表現良好，能正確設題並求解。
 
 *分析及改善方法：*
-苡琛的數學整體根底不弱，但以下部份需要改進：
 1. 分數基本四則運算的錯誤較多，需要多加練習。
 2. 面積的題目失分稍多，建議多做一些這個課題的練習，並且熟背各圖形面積的公式。
-3. 每次寫最後答案前，建議多花一兩秒觀察答案是否還可以被簡化。(尤其是分數及代數的題目)
-4. 根據同學的算草及答案，基本上真係唔識嘅錯只有10分左右，其餘都係唔小心為主。苡琛平時上堂做數都好積極，解題能力同運算速度不俗，但做做下會分心談話，容易有大意錯，所以反而要練好基本功同埋訓練好做數時嘅專注力。苡琛是有能力爭取高分的，加油！💪`;
-                } else if (metadata.subjectName === '英文') {
-                    subjectReferenceGuide = `
+3. 每次寫最後答案前，建議多花一兩秒觀察答案是否還可以被簡化（尤其是分數及代數的題目）。
+4. 根據同學的算草及答案，基本上真係唔識嘅錯只有10分左右，其餘都係唔小心為主。平時上堂做數都好積極，解題能力同運算速度不俗，但容易分心，所以反而要練好基本功同埋訓練好做數時嘅專注力。同學是有能力爭取高分的，加油！💪`;
+                    } else if (metadata.subjectName === '英文') {
+                        subjectReferenceGuide = `
 【英文科專屬格式與參考範本】（未必每次都有每題詳細分析，亦可以是整體做卷表現，視乎導師錄音內容靈活調整）：
-*～🎯 3月 試卷跟進🎯～*
+*～🎯 2526 3月 試卷跟進🎯～*
 *學生：* 陳祉淘
 *學校：* 某某小學
 *年級：* P2
@@ -700,24 +894,19 @@ B. 問答句式仿作（9.5/10）
 - sisters -> they 他們
 C. 時態 (5.5/10)
 - 留意逗句大小寫
-- （be not) be-> is/am/are 加not 即可
-- he/she/it時要加s
-- 記住三部曲：Look!-> is/am/are + 動詞 +ing
+- （be not) be -> is/am/are 加 not 即可
+- he/she/it 時要加 s
+- 記住三部曲：Look! -> is/am/are + 動詞 + ing
 D. 介詞（12/12）
 - 表現很好👍
-E. 改錯處(10/12)
-- 表現相當不錯👍
-- we -> our 我們的
-G. 長答閱讀理解1（11.5/12）
-- 表現非常好👍熟悉完整句子結構
 
 *改善方法：*
-1. 進一步記熟時態口訣（is/am/are + 動詞 +ing/he/she/it時要加s）
-2. 養成多圈關鍵字(Mum/look/listen/now...)的習慣，進一步減少錯誤💪💪`;
-                } else if (metadata.subjectName === '中文') {
-                    subjectReferenceGuide = `
+1. 進一步記熟時態口訣（is/am/are + 動詞 + ing / he/she/it 時要加 s）
+2. 養成多圈關鍵字（Mum / look / listen / now...）的習慣，進一步減少錯誤💪💪`;
+                    } else if (metadata.subjectName === '中文') {
+                        subjectReferenceGuide = `
 【中文科專屬格式與參考範本】（未必每次都有每題詳細分析，亦可以是整體做卷表現，視乎導師錄音內容靈活調整）：
-*～🎯 P5 3月 試卷跟進🎯～* 
+*～🎯 2526 3月 試卷跟進🎯～*
 *學生：* 周嘉豪
 *學校：* 柏德
 *年級：* P5
@@ -726,17 +915,17 @@ G. 長答閱讀理解1（11.5/12）
 *導師：* Miss Wong
  
 *試卷檢討：*
-1.*填充* （4/10）
+1. *填充* （4/10）
 - 不會「劇烈」、「舉世無雙」、「急轉直下」
-2.*成語* （9/10）👍🏻
+2. *成語* （9/10）👍🏻
 - 寫錯「渴」字，扣1分
-3.*標點符號* (3/6）
+3. *標點符號* (3/6）
 - 未能掌握「書名號」和「破折號」
 - 忽略了「誰最漂亮(?)」是「問句」
-4.*重組句子* （6/6）👍🏻
-7.*古詩：示兒* （9/15）
+4. *重組句子* （6/6）👍🏻
+7. *古詩：示兒* （9/15）
 - 其中一題問「詩人未能看見國家統一，心情怎樣？」選擇有「平靜/ 開心 /悲痛 / 興奮」答案相對明顯，但嘉豪選了「開心」
-8.*閱讀理解1: 想起野菊花* （15/16）
+8. *閱讀理解1: 想起野菊花* （15/16）
 - 能掌握「填充題」，但「痊」字寫錯-1
 - 5道「選擇題」表現良好，全對👍🏻
 
@@ -747,8 +936,8 @@ G. 長答閱讀理解1（11.5/12）
 4. 需要加強標點訓練
 
 從試卷上看到嘉豪「閱讀理解」的「選擇題」明顯進步了不少🧡針對以上事項作出改善，會有更大的進步，請繼續加油努力💪🏻👍🏻`;
-                } else if (metadata.subjectName === '中文作文') {
-                    subjectReferenceGuide = `
+                    } else if (metadata.subjectName === '中文作文') {
+                        subjectReferenceGuide = `
 【中文作文科專屬格式與參考範本】（未必每次都有每題詳細分析，亦可以是整體做卷/寫作表現，視乎導師錄音內容靈活調整）：
 *～🎯學生學習及寫作表現跟進🎯～*
 *學生：* 方譽樺
@@ -771,8 +960,8 @@ G. 長答閱讀理解1（11.5/12）
 📝 完成作文後養成朗讀檢查的習慣：
 1️⃣ 檢查錯別字
 2️⃣ 調整不通順的語句，嘗試加入課堂所學的好詞佳句或修辭手法潤色文章。`;
-                } else if (metadata.subjectName === '英文作文') {
-                    subjectReferenceGuide = `
+                    } else if (metadata.subjectName === '英文作文') {
+                        subjectReferenceGuide = `
 【英文作文科專屬格式與參考範本】（參考中文作文的結構化風格，套用於英文寫作跟進）：
 *～🎯學生學習及英文寫作跟進🎯～* 
 *學生：* （學生名稱）
@@ -792,8 +981,8 @@ G. 長答閱讀理解1（11.5/12）
 *在家配合：*
 🗣️ 鼓勵平日多閱讀英文短文或範文，累積常用句型與生字。
 📝 完成作文後養成檢查習慣（Proofreading）：檢查時態一致性（Tenses）、主謂一致（Subject-Verb Agreement）及串字。`;
-                } else {
-                    subjectReferenceGuide = `
+                    } else {
+                        subjectReferenceGuide = `
 【通用試後跟進參考範本】：
 *～🎯目標星級教育中心 • 試後跟進🎯～*
 *學生：* （學生名稱）
@@ -813,10 +1002,10 @@ G. 長答閱讀理解1（11.5/12）
 3. （平時表現 vs 臨場發揮觀察，及需要家長配合/鼓勵的地方）
 
 （結尾加上正面的鼓勵說話，展現對學生的信心！）💪✨`;
-                }
+                    }
 
-                // 建構 System Instruction (嚴格遵循教育中心管理層要求與科目參考格式)
-                const systemPrompt = `你是香港「目標星級教育中心」的資深教學顧問及導師助理。你的任務是聆聽導師口頭描述學生學校考試卷的錄音（及參考文字補充），並整理成一則專業、誠懇、具建設性的 WhatsApp 訊息發送給學生家長。
+                    // 建構 System Instruction (嚴格遵循教育中心管理層要求與科目參考格式)
+                    systemPrompt = `你是香港「目標星級教育中心」的資深教學顧問及導師助理。你的任務是聆聽導師口頭描述學生學校考試卷的錄音（及參考文字補充），並整理成一則專業、誠懇、具建設性的 WhatsApp 訊息發送給學生家長。
 
 【核心溝通原則與管理層要求】（必須嚴格遵守）：
 1. **正面承擔與積極態度**：無論學生成績理想或不理想（可對照上一次成績），當問題出現時，導師必須展現以下正面態度：
@@ -838,18 +1027,19 @@ ${subjectReferenceGuide}
 
 請直接輸出最終可以複製發送的 WhatsApp 訊息內容，不要包含任何額外的開場白或解釋文字。`;
 
-                // 組合 User Prompt
-                let userPromptText = `請根據以下提供的資料與錄音，生成給家長的 WhatsApp 試後跟進訊息：\n\n【導師手動填寫的資料（空白代表未填寫）】：\n`;
-                userPromptText += `- 導師名稱：${metadata.tutorName || '（未填寫，請從錄音分析）'}\n`;
-                userPromptText += `- 學生名稱：${metadata.studentName || '（未填寫，請從錄音分析，若無則隱藏此欄）'}\n`;
-                userPromptText += `- 學校名稱：${metadata.schoolName || '（未填寫，請從錄音分析，若無則隱藏此欄）'}\n`;
-                userPromptText += `- 年級：${metadata.gradeLevel || '（未填寫，請從錄音分析，若無則隱藏此欄）'}\n`;
-                userPromptText += `- 考試科目：${metadata.subjectName || '（未填寫，請從錄音分析，若無則隱藏此欄）'}\n`;
-                userPromptText += `- 考試分數：${metadata.score || '（未填寫，請從錄音分析，若無則隱藏此欄）'}\n`;
-                userPromptText += `- 考試月份：${metadata.examMonth || '（未填寫，請從錄音分析，若無則隱藏此欄）'}\n`;
+                    // 組合 User Prompt
+                    userPromptText = `請根據以下提供的資料與錄音，生成給家長的 WhatsApp 試後跟進訊息：\n\n【導師手動填寫的資料（空白代表未填寫）】：\n`;
+                    userPromptText += `- 導師名稱：${metadata.tutorName || '（未填寫，請從錄音分析）'}\n`;
+                    userPromptText += `- 學生名稱：${metadata.studentName || '（未填寫，請從錄音分析，若無則隱藏此欄）'}\n`;
+                    userPromptText += `- 學校名稱：${metadata.schoolName || '（未填寫，請從錄音分析，若無則隱藏此欄）'}\n`;
+                    userPromptText += `- 年級：${metadata.gradeLevel || '（未填寫，請從錄音分析，若無則隱藏此欄）'}\n`;
+                    userPromptText += `- 考試科目：${metadata.subjectName || '（未填寫，請從錄音分析，若無則隱藏此欄）'}\n`;
+                    userPromptText += `- 考試分數：${metadata.score || '（未填寫，請從錄音分析，若無則隱藏此欄）'}\n`;
+                    userPromptText += `- 考試月份：${metadata.examMonth || '（未填寫，請從錄音分析，若無則隱藏此欄）'}\n`;
 
-                if (extraNotes) {
-                    userPromptText += `\n【導師額外文字補充】：\n${extraNotes}\n`;
+                    if (extraNotes) {
+                        userPromptText += `\n【導師額外文字補充】：\n${extraNotes}\n`;
+                    }
                 }
 
                 // 組裝 API Contents
