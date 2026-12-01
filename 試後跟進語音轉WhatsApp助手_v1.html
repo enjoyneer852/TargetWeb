@@ -124,7 +124,7 @@
             <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3.5">
                 <!-- 導師名稱 -->
                 <div>
-                    <label for="tutorName" class="block text-xs font-semibold text-slate-600 mb-1">導師名稱 (方便家長跟進)</label>
+                    <label for="tutorName" class="block text-xs font-semibold text-slate-600 mb-1">導師名稱</label>
                     <div class="relative">
                         <i data-lucide="user-check" class="w-4 h-4 text-slate-400 absolute left-3 top-2.5"></i>
                         <input type="text" id="tutorName" placeholder="例：Dr. Leung / Miss Chan" class="w-full pl-9 pr-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-500 transition">
@@ -206,6 +206,15 @@
                     <div class="relative">
                         <i data-lucide="calendar" class="w-4 h-4 text-slate-400 absolute left-3 top-2.5"></i>
                         <input type="text" id="examMonth" placeholder="例：2026年11月 / 上學期期考" class="w-full pl-9 pr-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-500 transition">
+                    </div>
+                </div>
+
+                <!-- 日期 (僅日常課堂學習評語模式顯示，支援鍵盤及小月曆選取，預設當日) -->
+                <div id="dailyDateFieldContainer" class="hidden">
+                    <label for="dailyDate" class="block text-xs font-semibold text-slate-600 mb-1">日期 (預設為當日)</label>
+                    <div class="relative">
+                        <i data-lucide="calendar-days" class="w-4 h-4 text-slate-400 absolute left-3 top-2.5 pointer-events-none"></i>
+                        <input type="date" id="dailyDate" class="w-full pl-9 pr-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-500 transition cursor-pointer">
                     </div>
                 </div>
             </div>
@@ -424,6 +433,8 @@
         const scoreInput = document.getElementById('scoreInput');
         const examMonthFieldContainer = document.getElementById('examMonthFieldContainer');
         const examMonthInput = document.getElementById('examMonth');
+        const dailyDateFieldContainer = document.getElementById('dailyDateFieldContainer');
+        const dailyDateInput = document.getElementById('dailyDate');
         const dailyRatingsContainer = document.getElementById('dailyRatingsContainer');
         const ratingFocusInput = document.getElementById('ratingFocus');
         const ratingInitiativeInput = document.getElementById('ratingInitiative');
@@ -454,13 +465,34 @@
         const loadingOverlay = document.getElementById('loadingOverlay');
         const toastContainer = document.getElementById('toastContainer');
 
-        // 載入已儲存的導師名稱與 API Key
+        // 取得本機當日 YYYY-MM-DD 格式日期
+        function getTodayDateString() {
+            const now = new Date();
+            const year = now.getFullYear();
+            const month = String(now.getMonth() + 1).padStart(2, '0');
+            const day = String(now.getDate()).padStart(2, '0');
+            return `${year}-${month}-${day}`;
+        }
+
+        // 載入已儲存的導師名稱與 API Key，並初始化當日日期
         window.addEventListener('DOMContentLoaded', () => {
             const savedTutor = localStorage.getItem('tsec_tutor_name');
             if (savedTutor) tutorNameInput.value = savedTutor;
 
             const savedKey = localStorage.getItem('tsec_gemini_api_key');
             if (savedKey) customApiKeyInput.value = savedKey;
+
+            if (!dailyDateInput.value) {
+                dailyDateInput.value = getTodayDateString();
+            }
+        });
+
+        // 記憶導師名稱
+        tutorNameInput.addEventListener('change', () => {
+            const name = tutorNameInput.value.trim();
+            if (name) {
+                localStorage.setItem('tsec_tutor_name', name);
+            }
         });
 
         // 模式切換邏輯
@@ -476,6 +508,7 @@
                 subjectLabel.textContent = '考試科目';
                 scoreFieldContainer.classList.remove('hidden');
                 examMonthFieldContainer.classList.remove('hidden');
+                dailyDateFieldContainer.classList.add('hidden');
                 dailyRatingsContainer.classList.add('hidden');
 
                 // 步驟 2 提示切換
@@ -494,6 +527,10 @@
                 subjectLabel.textContent = '科目';
                 scoreFieldContainer.classList.add('hidden');
                 examMonthFieldContainer.classList.add('hidden');
+                dailyDateFieldContainer.classList.remove('hidden');
+                if (!dailyDateInput.value) {
+                    dailyDateInput.value = getTodayDateString();
+                }
                 dailyRatingsContainer.classList.remove('hidden');
 
                 // 步驟 2 提示切換
@@ -501,16 +538,26 @@
                 examTipsBox.classList.add('hidden');
                 dailyTipsBox.classList.remove('hidden');
                 extraNotesLabel.innerHTML = '文字補充 <span class="font-normal text-slate-400">(選填：如不方便錄音，或想補充課堂具體觀察，可直接在此輸入)</span>';
-                extraNotesInput.placeholder = '例：最近上堂主動舉手答問題，做應用題理解快咗好多，但抄寫步驟時有時心急，已提醒佢做完要覆核...';
+                extraNotesInput.placeholder = '例：今日上堂好專心，主動舉手答問題，字體比上次工整咗好多，返屋企記得溫習新學嘅生字...';
             }
         }
 
         modeExamBtn.addEventListener('click', () => switchMode('exam'));
         modeDailyBtn.addEventListener('click', () => switchMode('daily'));
 
-        // 自動儲存導師名稱
-        tutorNameInput.addEventListener('input', () => {
-            localStorage.setItem('tsec_tutor_name', tutorNameInput.value.trim());
+        // 清空選填資料 (保留導師名稱，日常評語日期重設為當日)
+        clearFieldsBtn.addEventListener('click', () => {
+            studentNameInput.value = '';
+            schoolNameInput.value = '';
+            gradeLevelInput.value = '';
+            subjectNameInput.value = '';
+            scoreInput.value = '';
+            examMonthInput.value = '';
+            dailyDateInput.value = getTodayDateString();
+            ratingFocusInput.value = '';
+            ratingInitiativeInput.value = '';
+            ratingComprehensionInput.value = '';
+            showToast(currentMode === 'exam' ? '已清空學生與考試資料' : '已清空學生資料與能力評分（日期已重設為今日）', 'info');
         });
 
         // API 設定開關與儲存
@@ -551,20 +598,6 @@
                 setTimeout(() => toast.remove(), 300);
             }, 4500);
         }
-
-        // 清空選填資料 (保留導師名稱)
-        clearFieldsBtn.addEventListener('click', () => {
-            studentNameInput.value = '';
-            schoolNameInput.value = '';
-            gradeLevelInput.value = '';
-            subjectNameInput.value = '';
-            scoreInput.value = '';
-            examMonthInput.value = '';
-            ratingFocusInput.value = '';
-            ratingInitiativeInput.value = '';
-            ratingComprehensionInput.value = '';
-            showToast(currentMode === 'exam' ? '已清空學生與考試資料' : '已清空學生資料與能力評分', 'info');
-        });
 
         // 格式化計時器
         function formatTime(sec) {
@@ -772,6 +805,12 @@
             generateBtn.disabled = true;
 
             try {
+                // 若日常日期欄位被清空，自動補回當日日期
+                const effectiveDailyDate = dailyDateInput.value.trim() || getTodayDateString();
+                if (!dailyDateInput.value.trim()) {
+                    dailyDateInput.value = effectiveDailyDate;
+                }
+
                 // 收集表單選填資料
                 const metadata = {
                     tutorName: tutorNameInput.value.trim(),
@@ -781,6 +820,7 @@
                     subjectName: subjectNameInput.value.trim(),
                     score: scoreInput.value.trim(),
                     examMonth: examMonthInput.value.trim(),
+                    dailyDate: effectiveDailyDate,
                     ratingFocus: ratingFocusInput.value.trim(),
                     ratingInitiative: ratingInitiativeInput.value.trim(),
                     ratingComprehension: ratingComprehensionInput.value.trim()
@@ -805,15 +845,16 @@
    - 適量加入適當的 Emoji（如 🌟、🎯、📚、💪、✨、👍🏻、🧡、🗣️、📝 等）增強親切感與鼓勵性。
    - **星號（*）使用嚴格規範（極重要）**：星號 \`*\` **純粹只能成對用於 WhatsApp 粗體標示**重要詞語或標題（例如 \`*課堂表現觀察：*\`、\`*學習強項與進步：*\`、\`*重點跟進與改善方向：*\`），**除此用途外，嚴禁使用任何 \`*\` 符號**！絕對不可用 \`*\` 作為項目符號（項目符號請一律使用 \`•\`、\`-\` 或數字 \`1. 2. 3.\`），亦不可出現單獨或未成對的 \`*\`。
    - **資訊顯示規則（極重要）**：
-     基本資料依序包括：「學生」、「學校」、「年級」（**「年級」必須獨立一行顯示在「學校」的下一行**）、「科目」、「導師」（必須顯示導師名稱以方便家長跟進，若表單未填則從錄音提取；若錄音亦無提及導師名稱，則在末尾署名「目標星級教育中心 導師團隊」）。
+     基本資料依序包括：「日期」（格式例如 \`2026年12月1日\` 或 \`2026-12-01\`，務必顯示）、「學生」、「學校」、「年級」（**「年級」必須獨立一行顯示在「學校」的下一行**）、「科目」、「導師」（必須顯示導師名稱以方便家長跟進，若表單未填則從錄音提取；若錄音亦無提及導師名稱，則在末尾署名「目標星級教育中心 導師團隊」）。
      **三項核心能力評分（10分為滿分）**：包括「專注度」、「主動性」、「理解能力」（例如 \`專注度：8.5/10\`）。若導師在表單填寫了某項評分，請務必顯示；若表單未填寫，可嘗試從錄音中判斷是否有明確提及該項分數，**若表單沒填且錄音中也未提及具體分數，請完全隱藏該項評分（切勿自行捏造分數或顯示未提供）**。若三項評分皆無，則整個評分區塊都不要顯示。
      **對於「學生名稱、學校名稱、年級、科目」這幾項資料：若導師在表單沒有填寫，請嘗試從錄音中分析提取；如果表單沒填且錄音中也未能分析出來，請「完全不要」在訊息中顯示該欄位。**
    - **忠於事實**：完全忠於導師在錄音與文字補充中實際提到的內容，絕不捏造未提及的課堂事件或分數。
 
 【日常課堂學習評語參考範本】（視乎導師錄音內容靈活調整結構）：
 *～🌟日常課堂學習表現跟進🌟～*
-*學生：* 陳梓軒
-*學校：* 某某小學
+*日期：* 2026年12月1日
+*學生：* 陳大文
+*學校：* 香港目標小學
 *年級：* P4
 *科目：* 數學
 *導師：* Miss Chan
@@ -836,6 +877,7 @@
 請直接輸出最終可以複製發送的 WhatsApp 訊息內容，不要包含任何額外的開場白或解釋文字。`;
 
                     userPromptText = `請根據以下提供的資料與錄音，生成給家長的「日常課堂學習評語」WhatsApp 訊息：\n\n【導師手動填寫的資料（空白代表未填寫）】：\n`;
+                    userPromptText += `- 日期：${metadata.dailyDate}\n`;
                     userPromptText += `- 導師名稱：${metadata.tutorName || '（未填寫，請從錄音分析）'}\n`;
                     userPromptText += `- 學生名稱：${metadata.studentName || '（未填寫，請從錄音分析，若無則隱藏此欄）'}\n`;
                     userPromptText += `- 學校名稱：${metadata.schoolName || '（未填寫，請從錄音分析，若無則隱藏此欄）'}\n`;
