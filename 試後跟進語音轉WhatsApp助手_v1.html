@@ -297,21 +297,37 @@
             </div>
 
             <!-- 錄音控制核心區 -->
-            <div class="flex flex-col items-center justify-center py-4 bg-slate-50 rounded-2xl border border-dashed border-slate-300">
-                <div class="relative flex items-center justify-center mb-3">
-                    <!-- 錄音時的波紋動畫 -->
-                    <div id="pulseRing" class="hidden absolute w-20 h-20 rounded-full bg-red-400 recording-ring"></div>
-                    
-                    <button id="recordBtn" type="button" class="relative z-10 w-20 h-20 rounded-full bg-brand-600 hover:bg-brand-700 active:scale-95 text-white shadow-lg flex flex-col items-center justify-center transition-all focus:outline-none">
-                        <i id="recordIcon" data-lucide="mic" class="w-8 h-8"></i>
+            <div class="flex flex-col items-center justify-center py-5 px-4 bg-slate-50 rounded-2xl border border-dashed border-slate-300">
+                <!-- 狀態燈與計時器 -->
+                <div class="flex items-center justify-center gap-2.5 mb-2">
+                    <span id="recIndicatorDot" class="w-3 h-3 rounded-full bg-slate-300 transition-colors"></span>
+                    <div id="timerDisplay" class="font-mono text-3xl font-bold text-slate-700 tracking-wider">00:00</div>
+                </div>
+                <p id="recordInstruction" class="text-xs text-slate-500 font-medium mb-4 text-center">點擊「開始錄音」，中途可隨時暫停，確認無誤後按「完成錄音」</p>
+
+                <!-- 三段式防誤觸按鈕列 -->
+                <div class="flex flex-wrap items-center justify-center gap-3 w-full max-w-md">
+                    <!-- 開始 / 繼續錄音按鈕 -->
+                    <button id="startRecordBtn" type="button" class="flex-1 min-w-[125px] py-3 px-4 rounded-xl bg-brand-600 hover:bg-brand-700 active:scale-95 text-white font-bold text-sm shadow-md flex items-center justify-center gap-2 transition-all focus:outline-none">
+                        <i data-lucide="mic" class="w-4 h-4"></i>
+                        <span id="startRecordText">開始錄音</span>
+                    </button>
+
+                    <!-- 暫停按鈕 (錄音進行中顯示) -->
+                    <button id="pauseRecordBtn" type="button" class="hidden flex-1 min-w-[110px] py-3 px-4 rounded-xl bg-amber-500 hover:bg-amber-600 active:scale-95 text-white font-bold text-sm shadow-md flex items-center justify-center gap-2 transition-all focus:outline-none">
+                        <i data-lucide="pause" class="w-4 h-4"></i>
+                        <span>暫停</span>
+                    </button>
+
+                    <!-- 完成錄音按鈕 (錄音中或暫停時顯示) -->
+                    <button id="finishRecordBtn" type="button" class="hidden flex-1 min-w-[125px] py-3 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white font-bold text-sm shadow-md flex items-center justify-center gap-2 transition-all focus:outline-none">
+                        <i data-lucide="check-circle-2" class="w-4 h-4"></i>
+                        <span>完成錄音</span>
                     </button>
                 </div>
 
-                <div id="timerDisplay" class="font-mono text-xl font-bold text-slate-700 mb-1">00:00</div>
-                <p id="recordInstruction" class="text-xs text-slate-500 font-medium">點擊上方藍色按鈕開始錄音</p>
-
                 <!-- 錄音完成後的播放器與重錄按鈕 -->
-                <div id="audioPreviewBox" class="hidden w-full max-w-md px-4 mt-4 pt-4 border-t border-slate-200 flex flex-col items-center gap-3">
+                <div id="audioPreviewBox" class="hidden w-full max-w-md px-2 mt-4 pt-4 border-t border-slate-200 flex flex-col items-center gap-3">
                     <audio id="audioPlayer" controls class="w-full h-10 rounded-lg"></audio>
                     <div class="flex items-center gap-2">
                         <button id="reRecordBtn" type="button" class="text-xs font-semibold text-red-600 hover:bg-red-50 px-3 py-1.5 rounded-lg border border-red-200 flex items-center gap-1 transition">
@@ -407,6 +423,8 @@
         let leftChannelData = [];
         let recordingLength = 0;
         let isRecording = false;
+        let isPaused = false;
+        let nativeSampleRate = 44100;
         let audioBlob = null;
         let audioMimeType = 'audio/wav';
         let sampleRate = 16000;
@@ -446,9 +464,11 @@
         const dailyTipsBox = document.getElementById('dailyTipsBox');
         const extraNotesLabel = document.getElementById('extraNotesLabel');
 
-        const recordBtn = document.getElementById('recordBtn');
-        const recordIcon = document.getElementById('recordIcon');
-        const pulseRing = document.getElementById('pulseRing');
+        const recIndicatorDot = document.getElementById('recIndicatorDot');
+        const startRecordBtn = document.getElementById('startRecordBtn');
+        const startRecordText = document.getElementById('startRecordText');
+        const pauseRecordBtn = document.getElementById('pauseRecordBtn');
+        const finishRecordBtn = document.getElementById('finishRecordBtn');
         const timerDisplay = document.getElementById('timerDisplay');
         const recordInstruction = document.getElementById('recordInstruction');
         const recordingStatusBadge = document.getElementById('recordingStatusBadge');
@@ -648,8 +668,32 @@
             return new Blob([view], { type: 'audio/wav' });
         }
 
-        // 開始錄音
-        async function startRecording() {
+        // 開始或繼續錄音
+        async function startOrResumeRecording() {
+            // 情況一：從暫停狀態恢復繼續錄音
+            if (isRecording && isPaused) {
+                isPaused = false;
+                if (audioContext && audioContext.state === 'suspended') {
+                    await audioContext.resume().catch(() => {});
+                }
+
+                // UI 切換為錄音中
+                recIndicatorDot.className = 'w-3 h-3 rounded-full bg-red-500 animate-ping';
+                startRecordBtn.classList.add('hidden');
+                pauseRecordBtn.classList.remove('hidden');
+                finishRecordBtn.classList.remove('hidden');
+                recordInstruction.textContent = '正在接力錄音中... 可按「暫停」稍作停頓，或按「完成錄音」結束';
+                recordingStatusBadge.textContent = '錄音中';
+                recordingStatusBadge.className = 'text-xs font-medium px-2.5 py-1 rounded-full bg-red-100 text-red-700 animate-pulse';
+
+                timerInterval = setInterval(() => {
+                    secondsElapsed++;
+                    timerDisplay.textContent = formatTime(secondsElapsed);
+                }, 1000);
+                return;
+            }
+
+            // 情況二：全新開始錄音
             try {
                 mediaStream = await navigator.mediaDevices.getUserMedia({ audio: true });
                 const AudioCtx = window.AudioContext || window.webkitAudioContext;
@@ -658,7 +702,7 @@
                     await audioContext.resume();
                 }
 
-                const nativeSampleRate = audioContext.sampleRate;
+                nativeSampleRate = audioContext.sampleRate;
                 leftChannelData = [];
                 recordingLength = 0;
 
@@ -666,7 +710,7 @@
                 scriptProcessor = audioContext.createScriptProcessor(4096, 1, 1);
 
                 scriptProcessor.onaudioprocess = (e) => {
-                    if (!isRecording) return;
+                    if (!isRecording || isPaused) return;
                     const channel = e.inputBuffer.getChannelData(0);
                     leftChannelData.push(new Float32Array(channel));
                     recordingLength += channel.length;
@@ -676,17 +720,17 @@
                 scriptProcessor.connect(audioContext.destination);
 
                 isRecording = true;
+                isPaused = false;
                 audioBlob = null;
                 secondsElapsed = 0;
                 timerDisplay.textContent = '00:00';
 
-                // UI 狀態切換為錄音中
-                recordBtn.classList.remove('bg-brand-600', 'hover:bg-brand-700');
-                recordBtn.classList.add('bg-red-600', 'hover:bg-red-700');
-                recordIcon.setAttribute('data-lucide', 'square');
-                lucide.createIcons();
-                pulseRing.classList.remove('hidden');
-                recordInstruction.textContent = '正在錄音... 點擊紅色按鈕停止';
+                // UI 切換為錄音中（隱藏開始按鈕，顯示「暫停」與「完成錄音」獨立按鈕）
+                recIndicatorDot.className = 'w-3 h-3 rounded-full bg-red-500 animate-ping';
+                startRecordBtn.classList.add('hidden');
+                pauseRecordBtn.classList.remove('hidden');
+                finishRecordBtn.classList.remove('hidden');
+                recordInstruction.textContent = '正在錄音中... 可按「暫停」整理思緒，或按「完成錄音」結束';
                 recordingStatusBadge.textContent = '錄音中';
                 recordingStatusBadge.className = 'text-xs font-medium px-2.5 py-1 rounded-full bg-red-100 text-red-700 animate-pulse';
                 audioPreviewBox.classList.add('hidden');
@@ -696,22 +740,35 @@
                     timerDisplay.textContent = formatTime(secondsElapsed);
                 }, 1000);
 
-                // 儲存原生取樣率供停止時轉換使用
-                audioContext._nativeSampleRate = nativeSampleRate;
-
             } catch (err) {
                 console.error('麥克風啟動失敗:', err);
                 showToast('無法存取麥克風，請確認瀏覽器已允許麥克風權限。', 'error');
             }
         }
 
-        // 停止錄音
-        function stopRecording() {
-            if (!isRecording) return;
-            isRecording = false;
+        // 暫停錄音（保留已錄製片段）
+        function pauseRecording() {
+            if (!isRecording || isPaused) return;
+            isPaused = true;
             clearInterval(timerInterval);
 
-            const nativeSampleRate = audioContext ? (audioContext._nativeSampleRate || 44100) : 44100;
+            // UI 切換為已暫停（顯示「繼續錄音」與「完成錄音」）
+            recIndicatorDot.className = 'w-3 h-3 rounded-full bg-amber-500';
+            startRecordText.textContent = '繼續錄音';
+            startRecordBtn.classList.remove('hidden');
+            pauseRecordBtn.classList.add('hidden');
+            finishRecordBtn.classList.remove('hidden');
+            recordInstruction.textContent = '錄音已暫停（已保留目前內容）— 點擊「繼續錄音」可接力錄製，或按「完成錄音」';
+            recordingStatusBadge.textContent = '已暫停';
+            recordingStatusBadge.className = 'text-xs font-medium px-2.5 py-1 rounded-full bg-amber-100 text-amber-800';
+        }
+
+        // 完成並結束錄音
+        function finishRecording() {
+            if (!isRecording) return;
+            isRecording = false;
+            isPaused = false;
+            clearInterval(timerInterval);
 
             if (scriptProcessor) {
                 scriptProcessor.disconnect();
@@ -745,25 +802,21 @@
                 audioPreviewBox.classList.remove('hidden');
             }
 
-            // 恢復 UI 按鈕狀態
-            recordBtn.classList.remove('bg-red-600', 'hover:bg-red-700');
-            recordBtn.classList.add('bg-brand-600', 'hover:bg-brand-700');
-            recordIcon.setAttribute('data-lucide', 'mic');
-            lucide.createIcons();
-            pulseRing.classList.add('hidden');
-            recordInstruction.textContent = '點擊藍色按鈕可重新錄製';
+            // 恢復待機按鈕狀態
+            recIndicatorDot.className = 'w-3 h-3 rounded-full bg-emerald-500';
+            startRecordText.textContent = '重新錄音';
+            startRecordBtn.classList.remove('hidden');
+            pauseRecordBtn.classList.add('hidden');
+            finishRecordBtn.classList.add('hidden');
+            recordInstruction.textContent = '錄音已完成，可試聽確認，或點擊「重新錄音」覆蓋';
             recordingStatusBadge.textContent = '錄音完成';
             recordingStatusBadge.className = 'text-xs font-medium px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-700';
         }
 
-        // 錄音按鈕點擊事件
-        recordBtn.addEventListener('click', () => {
-            if (isRecording) {
-                stopRecording();
-            } else {
-                startRecording();
-            }
-        });
+        // 三段式錄音按鈕事件綁定
+        startRecordBtn.addEventListener('click', startOrResumeRecording);
+        pauseRecordBtn.addEventListener('click', pauseRecording);
+        finishRecordBtn.addEventListener('click', finishRecording);
 
         // 刪除並重新錄音
         reRecordBtn.addEventListener('click', () => {
@@ -771,7 +824,12 @@
             audioPlayer.src = '';
             audioPreviewBox.classList.add('hidden');
             timerDisplay.textContent = '00:00';
-            recordInstruction.textContent = '點擊上方藍色按鈕開始錄音';
+            recIndicatorDot.className = 'w-3 h-3 rounded-full bg-slate-300';
+            startRecordText.textContent = '開始錄音';
+            startRecordBtn.classList.remove('hidden');
+            pauseRecordBtn.classList.add('hidden');
+            finishRecordBtn.classList.add('hidden');
+            recordInstruction.textContent = '點擊「開始錄音」，中途可隨時暫停，確認無誤後按「完成錄音」';
             recordingStatusBadge.textContent = '準備就緒';
             recordingStatusBadge.className = 'text-xs font-medium px-2.5 py-1 rounded-full bg-slate-100 text-slate-500';
         });
@@ -792,7 +850,7 @@
         // 呼叫 Google Gemini API 生成跟進訊息
         generateBtn.addEventListener('click', async () => {
             if (isRecording) {
-                stopRecording();
+                finishRecording();
             }
 
             const extraNotes = extraNotesInput.value.trim();
@@ -919,32 +977,45 @@
 4. 根據同學的算草及答案，基本上真係唔識嘅錯只有10分左右，其餘都係唔小心為主。平時上堂做數都好積極，解題能力同運算速度不俗，但容易分心，所以反而要練好基本功同埋訓練好做數時嘅專注力。同學是有能力爭取高分的，加油！💪`;
                     } else if (metadata.subjectName === '英文') {
                         subjectReferenceGuide = `
-【英文科專屬格式與參考範本】（未必每次都有每題詳細分析，亦可以是整體做卷表現，視乎導師錄音內容靈活調整）：
+【英文科專屬格式與參考範本】（視乎導師錄音內容靈活調整，若錄音內容無逐部細節則不用勉強跟從；若同時涵蓋 G.E. 讀本與寫作/作文，亦可分設「G.E.讀本」及「作文」兩部分呈現）：
 *～🎯 2526 3月 試卷跟進🎯～*
-*學生：* 陳祉淘
-*學校：* 某某小學
-*年級：* P2
+*學生：* 陳玥銘
+*學校：* 香港目標小學
+*年級：* P5
 *科目：* 英文
-*分數：* 91/100
+*分數：* 89/100
 *導師：* Miss Chan
 
 *試卷檢討：*
-A. 不供詞填充（10/10）
-- 熟悉課程用詞(職業/天氣)及串法👍
-B. 問答句式仿作（9.5/10）
-- 表現不錯👍有先參照例題
-- sisters -> they 他們
-C. 時態 (5.5/10)
-- 留意逗句大小寫
-- （be not) be -> is/am/are 加 not 即可
-- he/she/it 時要加 s
-- 記住三部曲：Look! -> is/am/are + 動詞 + ing
-D. 介詞（12/12）
+A. 人物特徵（12/12）
+- 熟悉人物特徵用詞👍
+B. 不定代詞（10/10）
 - 表現很好👍
+- Q5 *No one* 沒人 will go home with an empty stomach 程度較深，需進一步思考，學生也能答對
+C. 現在完成式 (10/10)
+- 熟悉現在完成式用詞👍
+D. 節日/家務活動（7/10）
+- 留意 to 後面動詞不變，詞語部分多不用轉時態
+E. 人稱代詞（7/8）
+- 表現很好👍
+F. 時態（9/10）
+- 表現相當不錯👍
+- 小心過去分詞轉換 come -> came -> *come*
+- 應圈下關鍵字（for 已有、ago 前、now 現在、today 今天…）以助審題
+G. 短答閱讀理解（10/14）
+- 填充部分應先看橫線前後字眼，在文章找同樣的字詞就能快速找答案
+H. 長答閱讀理解1（8/14）
+- 留意貼合完整句子時態（did 過去式、does 動詞加 s、can 可以）
+- Q7 先找文章中一樣句子，就能找到最近的答案 -> to 去 protect 保護 the public 公眾
+I. 長答閱讀理解2（11/12）
+- 表現相當不錯👍
+- Q6 應進一步簡化句子，He can look at public displays *in...* (during Chinese New Year).
 
 *改善方法：*
-1. 進一步記熟時態口訣（is/am/are + 動詞 + ing / he/she/it 時要加 s）
-2. 養成多圈關鍵字（Mum / look / listen / now...）的習慣，進一步減少錯誤💪💪`;
+1. 不時重溫課本後的過去分詞表，加深對動詞的認知
+2. 記熟課程考核主題字詞及時態口訣（is/am/are + 動詞 + ing / he/she/it 時要加 s）
+3. 養成在文章及題目圈關鍵字（Mum / look / listen / now / 六何法…）的習慣，排除不可能的答案💪💪
+4. 英文語感不錯，寫好完整句子後可默讀一遍確保通順`;
                     } else if (metadata.subjectName === '中文') {
                         subjectReferenceGuide = `
 【中文科專屬格式與參考範本】（未必每次都有每題詳細分析，亦可以是整體做卷表現，視乎導師錄音內容靈活調整）：
@@ -1004,25 +1075,41 @@ D. 介詞（12/12）
 2️⃣ 調整不通順的語句，嘗試加入課堂所學的好詞佳句或修辭手法潤色文章。`;
                     } else if (metadata.subjectName === '英文作文') {
                         subjectReferenceGuide = `
-【英文作文科專屬格式與參考範本】（參考中文作文的結構化風格，套用於英文寫作跟進）：
-*～🎯學生學習及英文寫作跟進🎯～* 
-*學生：* （學生名稱）
-*學校：* （學校名稱）
-*年級：* （年級）
+【英文作文科專屬格式與參考範本】（視乎導師錄音內容靈活調整，若錄音有分部檢討如找錯處、標點大小寫、句式仿作、重組句子、短文/長文寫作，可參考以下 A. B. C. 結構；若為整體寫作觀察則以段落重點呈現）：
+*～🎯 2526 3月 試卷跟進🎯～*
+*學生：* 柯苡琛
+*學校：* 香港目標小學
+*年級：* P5
 *科目：* 英文作文
-*分數：* （分數）
-*導師：* （導師名稱）
+*分數：* 91/100
+*導師：* Miss Chan
 
-*表現及寫作分析：*
-（根據錄音描述：例如審題與內容切題度 Content、文法與時態準確度 Language/Tenses、句式多樣性、串字 Spelling、段落結構 Organisation 等）
+*試卷檢討：*
+A. 找錯處（16/18）
+- 表現相當不錯👍有注意到錯的位置通常為時態及文法
+- don't/not 的句子用 any-
+B. 標點大小寫（15/16）
+- 表現相當不錯👍
+- 記得直述句人物置後時句子要用逗號
+C. 句式仿作 (11/12)
+- 表現相當不錯👍
+- throw 丟 -> threw -> *thrown* 上課時是記得的，只是一時忘了
+D. 重組句子 (9/9)
+- 熟悉完整句子結構👍
+E. 短文寫作 (19/21)
+- 內容豐富，完整回應上文👍
+- 串錯了相對簡單的字眼，需留意串字（Spelling）
+F. 長文寫作 (21/24)
+- 情節合理，有充分運用題目提供的字眼及教授過的段落過渡手法
+- 需留意過去式轉換，未注意到 *can/could 後動詞不變*
+- 活用課程文法，故事比其他人有多一重轉折👍
+- 確保回答所有指示問題，可在回答後剔下提醒自己
+- 有嘗試運用 However / Suddenly 等過渡詞，但串法不夠準確
 
-*跟進中/將跟進：*
-1. （導師針對學生弱點的跟進計劃，如提供英文寫作框架 Mind-map、教授高分連接詞及好詞佳句 Vocabulary/Idioms）
-2. （邊教邊批改，針對常犯文法錯誤如時態/單複數進行即時強化）
-
-*在家配合：*
-🗣️ 鼓勵平日多閱讀英文短文或範文，累積常用句型與生字。
-📝 完成作文後養成檢查習慣（Proofreading）：檢查時態一致性（Tenses）、主謂一致（Subject-Verb Agreement）及串字。`;
+*改善方法：*
+1. 寫好句子後快速在心中默讀一次，檢查時態、主謂一致及語感，確保貼合英文語句邏輯
+2. 平日需串熟各類常用字及過渡詞，以免未能好好運用所學💪
+3. 注意寫作時間分配，確保故事首尾完整並有充足時間作檢查（Proofreading）`;
                     } else {
                         subjectReferenceGuide = `
 【通用試後跟進參考範本】：
