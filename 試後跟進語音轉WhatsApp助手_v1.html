@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>目標星級教育中心 - 試後跟進助手</title>
+    <title>目標星級教育中心 - 教學跟進語音助手</title>
     <!-- 引入 Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- 引入 Google Fonts (Noto Sans TC & Inter) -->
@@ -24,53 +24,36 @@
                             50: '#eff6ff',
                             100: '#dbeafe',
                             500: '#3b82f6',
-                            600: '#1d4ed8', // 專業深藍
-                            700: '#1e40af',
+                            600: '#2563eb',
+                            700: '#1d4ed8',
+                            800: '#1e40af',
                             900: '#1e3a8a',
                         },
                         star: {
                             400: '#facc15',
-                            500: '#eab308', // 星級金黃
+                            500: '#eab308',
                         }
                     }
                 }
             }
         }
     </script>
-    <style>
-        /* 自訂錄音呼吸燈動畫 */
-        @keyframes pulse-ring {
-            0% { transform: scale(0.8); opacity: 0.8; }
-            80%, 100% { transform: scale(1.6); opacity: 0; }
-        }
-        .recording-ring {
-            animation: pulse-ring 1.5s cubic-bezier(0.215, 0.61, 0.355, 1) infinite;
-        }
-        /* 隱藏捲軸但保留捲動功能 */
-        .no-scrollbar::-webkit-scrollbar {
-            display: none;
-        }
-        .no-scrollbar {
-            -ms-overflow-style: none;
-            scrollbar-width: none;
-        }
-    </style>
 </head>
-<body class="bg-slate-50 text-slate-800 antialiased min-h-screen flex flex-col">
+<body class="bg-slate-100 text-slate-800 min-h-screen flex flex-col font-sans antialiased">
 
     <!-- 頂部導覽列 -->
     <header class="bg-gradient-to-r from-brand-900 to-brand-700 text-white shadow-md sticky top-0 z-30">
-        <div class="max-w-3xl mx-auto px-4 py-3.5 flex items-center justify-between">
-            <div class="flex items-center space-x-2.5">
-                <div class="bg-star-400 text-brand-900 p-1.5 rounded-lg shadow-sm">
-                    <i data-lucide="star" class="w-5 h-5 fill-current"></i>
+        <div class="max-w-3xl mx-auto px-4 py-3.5 flex items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-white/15 backdrop-blur-sm border border-white/20 flex items-center justify-center shadow-inner shrink-0">
+                    <i data-lucide="star" class="w-5 h-5 text-star-400 fill-star-400"></i>
                 </div>
                 <div>
-                    <h1 class="font-bold text-lg tracking-wide leading-tight">目標星級教育中心</h1>
-                    <p id="headerSubtitle" class="text-xs text-brand-100 font-medium">試後跟進語音轉 WhatsApp 助手</p>
+                    <h1 class="font-bold text-base sm:text-lg tracking-wide leading-tight">目標星級教育中心</h1>
+                    <p id="headerSubtitle" class="text-xs text-blue-100 font-medium">試後跟進語音轉 WhatsApp 助手</p>
                 </div>
             </div>
-            <button id="toggleApiBtn" class="text-xs bg-white/15 hover:bg-white/25 text-white px-3 py-1.5 rounded-lg flex items-center gap-1.5 transition">
+            <button id="toggleApiBtn" type="button" class="text-xs bg-white/15 hover:bg-white/25 text-white px-3 py-1.5 rounded-lg flex items-center gap-1.5 transition shrink-0">
                 <i data-lucide="key" class="w-3.5 h-3.5"></i>
                 <span>API 設定</span>
             </button>
@@ -86,7 +69,7 @@
                 </label>
                 <div class="flex gap-2">
                     <input type="password" id="customApiKey" placeholder="AIzaSy..." class="flex-1 text-sm px-3 py-1.5 rounded-lg border border-amber-300 bg-white focus:outline-none focus:ring-2 focus:ring-amber-500">
-                    <button id="saveApiBtn" class="bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold px-4 py-1.5 rounded-lg transition">
+                    <button id="saveApiBtn" type="button" class="bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold px-4 py-1.5 rounded-lg transition">
                         儲存
                     </button>
                 </div>
@@ -114,11 +97,60 @@
             <div class="flex items-center justify-between mb-4">
                 <div class="flex items-center gap-2">
                     <span class="bg-brand-100 text-brand-700 font-bold text-xs w-6 h-6 rounded-full flex items-center justify-center">1</span>
-                    <h2 class="font-bold text-base text-slate-800">基本資料 <span class="text-xs font-normal text-slate-500">(全為選填，未填寫將嘗試從錄音自動分析)</span></h2>
+                    <h2 class="font-bold text-base text-slate-800">基本資料 <span class="text-xs font-normal text-slate-500">(全為選填，可從名冊快選或手動輸入)</span></h2>
                 </div>
-                <button id="clearFieldsBtn" class="text-xs text-slate-400 hover:text-slate-600 flex items-center gap-1 transition">
+                <button id="clearFieldsBtn" type="button" class="text-xs text-slate-400 hover:text-slate-600 flex items-center gap-1 transition">
                     <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i> 清空
                 </button>
+            </div>
+
+            <!-- 學生名冊快速套用列 (自動同步 Google Spreadsheet 並支援年級/學校/姓名三層聯動篩選) -->
+            <div class="bg-brand-50/70 border border-brand-200/80 rounded-xl p-3.5 mb-4 space-y-2.5">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <span class="text-xs font-bold text-brand-800 flex items-center gap-1.5">
+                        <i data-lucide="users" class="w-4 h-4 text-brand-600"></i>
+                        從學生名冊快速選填
+                        <span id="sheetSyncBadge" class="text-[11px] font-medium px-2 py-0.5 rounded-full bg-slate-200/80 text-slate-600">連線載入中...</span>
+                    </span>
+                    <div class="flex items-center gap-1.5">
+                        <button id="resetRosterFilterBtn" type="button" class="text-[11px] font-semibold bg-white hover:bg-slate-100 text-slate-600 border border-slate-200 px-2.5 py-1 rounded-lg flex items-center gap-1 transition" title="重設名冊篩選條件">
+                            <i data-lucide="filter-x" class="w-3 h-3"></i> 重設篩選
+                        </button>
+                        <button id="refreshSheetBtn" type="button" class="text-[11px] font-semibold bg-white hover:bg-brand-100 text-brand-700 border border-brand-200 px-2.5 py-1 rounded-lg flex items-center gap-1 transition" title="重新從 Google 試算表讀取最新名單">
+                            <i data-lucide="refresh-cw" class="w-3 h-3"></i> 同步試算表
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 第一排：導師選擇 + 該導師對應班別選擇 -->
+                <div class="grid grid-cols-1 sm:grid-cols-12 gap-2">
+                    <div class="sm:col-span-5 relative">
+                        <select id="rosterTeacherFilter" class="w-full pl-3 pr-7 py-1.5 text-xs bg-white border border-brand-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-500 transition appearance-none cursor-pointer font-medium text-slate-700">
+                            <option value="">1. 選擇導師 (Teacher)</option>
+                        </select>
+                        <i data-lucide="chevron-down" class="w-3.5 h-3.5 text-slate-400 absolute right-2 top-2 pointer-events-none"></i>
+                    </div>
+                    <div class="sm:col-span-7 relative">
+                        <select id="rosterClassFilter" class="w-full pl-3 pr-7 py-1.5 text-xs bg-white border border-brand-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-500 transition appearance-none cursor-pointer font-medium text-slate-700">
+                            <option value="">2. 選擇班別 (Subject Name)</option>
+                        </select>
+                        <i data-lucide="chevron-down" class="w-3.5 h-3.5 text-slate-400 absolute right-2 top-2 pointer-events-none"></i>
+                    </div>
+                </div>
+
+                <!-- 第二排：該班對應學生選擇 + 姓名/學校關鍵字快速搜尋 -->
+                <div class="grid grid-cols-1 sm:grid-cols-12 gap-2">
+                    <div class="sm:col-span-8 relative">
+                        <select id="studentRosterSelect" class="w-full pl-3 pr-8 py-2 text-xs bg-white border border-brand-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-500 transition appearance-none cursor-pointer font-semibold text-brand-900">
+                            <option value="">3. 請先選擇導師與班別，再於此選擇學生</option>
+                        </select>
+                        <i data-lucide="chevron-down" class="w-4 h-4 text-brand-600 absolute right-2.5 top-2 pointer-events-none"></i>
+                    </div>
+                    <div class="sm:col-span-4 relative">
+                        <i data-lucide="search" class="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-2.5 pointer-events-none"></i>
+                        <input type="text" id="studentRosterSearch" placeholder="或直接輸入學生/學校搜尋..." class="w-full pl-8 pr-3 py-2 text-xs bg-white border border-brand-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-500 transition">
+                    </div>
+                </div>
             </div>
 
             <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3.5">
@@ -185,6 +217,8 @@
                             <option value="中文">中文</option>
                             <option value="中文作文">中文作文</option>
                             <option value="數學">數學</option>
+                            <option value="功課班" class="daily-only-subject hidden" disabled>功課班</option>
+                            <option value="面試班" class="daily-only-subject hidden" disabled>面試班</option>
                             <option value="其他科目">其他科目</option>
                         </select>
                         <i data-lucide="chevron-down" class="w-4 h-4 text-slate-400 absolute right-3 top-2.5 pointer-events-none"></i>
@@ -485,16 +519,699 @@
         const loadingOverlay = document.getElementById('loadingOverlay');
         const toastContainer = document.getElementById('toastContainer');
 
-        // 取得本機當日 YYYY-MM-DD 格式日期
+        // 學生名冊 DOM 與狀態
+        const sheetSyncBadge = document.getElementById('sheetSyncBadge');
+        const resetRosterFilterBtn = document.getElementById('resetRosterFilterBtn');
+        const refreshSheetBtn = document.getElementById('refreshSheetBtn');
+        const rosterTeacherFilter = document.getElementById('rosterTeacherFilter');
+        const rosterClassFilter = document.getElementById('rosterClassFilter');
+        const studentRosterSearch = document.getElementById('studentRosterSearch');
+        const studentRosterSelect = document.getElementById('studentRosterSelect');
+
+        // 指定 Google Spreadsheet 資料來源：https://docs.google.com/spreadsheets/d/1P0DSxwCgQ2QKsLYxuiJr0XpnQnmE2t8uCf0aU2__ReM/edit?gid=0#gid=0
+        const GOOGLE_SHEET_URL = 'https://docs.google.com/spreadsheets/d/1P0DSxwCgQ2QKsLYxuiJr0XpnQnmE2t8uCf0aU2__ReM/edit?gid=0#gid=0';
+        const GOOGLE_SHEET_ID = (GOOGLE_SHEET_URL.match(/\/d\/([a-zA-Z0-9-_]+)/) || [])[1] || '1P0DSxwCgQ2QKsLYxuiJr0XpnQnmE2t8uCf0aU2__ReM';
+        const GOOGLE_SHEET_GID = (GOOGLE_SHEET_URL.match(/gid=([0-9]+)/) || [])[1] || '0';
+        let studentRosterList = []; // 結構: [{ id, raw, name, school, grade, assignments: [{ teacher, className }], teachers: [], classes: [] }]
+
+        // 取得今日日期字串 (YYYY-MM-DD)
         function getTodayDateString() {
             const now = new Date();
-            const year = now.getFullYear();
-            const month = String(now.getMonth() + 1).padStart(2, '0');
-            const day = String(now.getDate()).padStart(2, '0');
-            return `${year}-${month}-${day}`;
+            const yyyy = now.getFullYear();
+            const mm = String(now.getMonth() + 1).padStart(2, '0');
+            const dd = String(now.getDate()).padStart(2, '0');
+            return `${yyyy}-${mm}-${dd}`;
         }
 
-        // 載入已儲存的導師名稱與 API Key，並初始化當日日期
+        // 標準化年級名稱（支援 P1-P6 / S1-S6 及 小一至小六 / 中一至中六）
+        function normalizeGrade(rawGrade) {
+            if (!rawGrade) return '';
+            const g = rawGrade.trim().toUpperCase().replace(/\s+/g, '');
+            const map = {
+                '小一': 'P1', '小1': 'P1', '一年級': 'P1', '1A': 'P1', '1B': 'P1', '1C': 'P1', '1D': 'P1', '1E': 'P1',
+                '小二': 'P2', '小2': 'P2', '二年級': 'P2', '2A': 'P2', '2B': 'P2', '2C': 'P2', '2D': 'P2', '2E': 'P2',
+                '小三': 'P3', '小3': 'P3', '三年級': 'P3', '3A': 'P3', '3B': 'P3', '3C': 'P3', '3D': 'P3', '3E': 'P3',
+                '小四': 'P4', '小4': 'P4', '四年級': 'P4', '4A': 'P4', '4B': 'P4', '4C': 'P4', '4D': 'P4', '4E': 'P4',
+                '小五': 'P5', '小5': 'P5', '五年級': 'P5', '5A': 'P5', '5B': 'P5', '5C': 'P5', '5D': 'P5', '5E': 'P5',
+                '小六': 'P6', '小6': 'P6', '六年級': 'P6', '6A': 'P6', '6B': 'P6', '6C': 'P6', '6D': 'P6', '6E': 'P6',
+                '中一': 'S1', '中1': 'S1', '七年級': 'S1',
+                '中二': 'S2', '中2': 'S2', '八年級': 'S2',
+                '中三': 'S3', '中3': 'S3', '九年級': 'S3',
+                '中四': 'S4', '中4': 'S4', '十年級': 'S4',
+                '中五': 'S5', '中5': 'S5', '十一年級': 'S5',
+                '中六': 'S6', '中6': 'S6', '十二年級': 'S6'
+            };
+            if (map[g]) return map[g];
+
+            const psMatch = g.match(/^([PS])([1-6])[A-Z0-9甲乙丙丁戊己庚辛]?$/);
+            if (psMatch) return `${psMatch[1]}${psMatch[2]}`;
+
+            const cnPrimaryMatch = g.match(/^小([一二三四五六])[甲乙丙丁戊己庚辛A-E0-9]*$/);
+            if (cnPrimaryMatch) {
+                const cnMap = { '一': 'P1', '二': 'P2', '三': 'P3', '四': 'P4', '五': 'P5', '六': 'P6' };
+                return cnMap[cnPrimaryMatch[1]];
+            }
+
+            const cnSecondaryMatch = g.match(/^中([一二三四五六])[甲乙丙丁戊己庚辛A-E0-9]*$/);
+            if (cnSecondaryMatch) {
+                const cnMap = { '一': 'S1', '二': 'S2', '三': 'S3', '四': 'S4', '五': 'S5', '六': 'S6' };
+                return cnMap[cnSecondaryMatch[1]];
+            }
+
+            return rawGrade.trim();
+        }
+
+        // 從括號內「學校名 + 年級」（如「聖若翰P6」或「何壽南小學 P4」）精準拆出 school 與 grade
+        function extractSchoolAndGrade(insideText) {
+            let school = '';
+            let grade = '';
+            const text = insideText.trim();
+            if (!text) return { school: '', grade: '' };
+
+            const endTightMatch = text.match(/^(.*?)((?:[PS]\s*[1-6]|小\s*[一二三四五六1-6]|中\s*[一二三四五六1-6]|[一二三四五六七八九十1-6]+年級)(?:[A-Za-z0-9甲乙丙丁戊己庚辛])?)\s*$/i);
+            const startTightMatch = text.match(/^((?:[PS]\s*[1-6]|小\s*[一二三四五六1-6]|中\s*[一二三四五六1-6]|[一二三四五六七八九十1-6]+年級)(?:[A-Za-z0-9甲乙丙丁戊己庚辛])?)\s*(.+)$/i);
+
+            if (endTightMatch && endTightMatch[2]) {
+                grade = normalizeGrade(endTightMatch[2]);
+                school = endTightMatch[1].replace(/[\s\/,，、\-|]+/g, ' ').trim();
+            } else if (startTightMatch && startTightMatch[1]) {
+                grade = normalizeGrade(startTightMatch[1]);
+                school = startTightMatch[2].replace(/[\s\/,，、\-|]+/g, ' ').trim();
+            } else {
+                const singleNorm = normalizeGrade(text);
+                if (/^[PS][1-6]$/.test(singleNorm)) {
+                    grade = singleNorm;
+                } else {
+                    school = text.replace(/\s+/g, ' ').trim();
+                }
+            }
+
+            return { school, grade };
+        }
+
+        // 解析單筆學生儲存格（學生姓名 + 右側括號內學校名與年級）
+        function parseSingleStudentCell(cellText) {
+            const cleaned = cellText.replace(/^["']+|["']+$/g, '').trim();
+            if (!cleaned) return null;
+            if (/^(學生姓名|學生名稱|學生|姓名|name|student|students|編號|no\.?|#)$/i.test(cleaned)) return null;
+
+            const rightParenMatch = cleaned.match(/^(.*?)\s*[\(（]([^()（）]+)[\)）]\s*$/);
+            if (rightParenMatch) {
+                const name = rightParenMatch[1].replace(/\s+/g, ' ').trim();
+                const inside = rightParenMatch[2].trim();
+                const { school, grade } = extractSchoolAndGrade(inside);
+
+                const displayParts = [school, grade].filter(Boolean);
+                const rawDisplay = displayParts.length > 0 ? `${name} (${displayParts.join(' / ')})` : name;
+                return { raw: rawDisplay, name, school, grade };
+            }
+
+            const plainName = cleaned.replace(/\s+/g, ' ').trim();
+            return { raw: plainName, name: plainName, school: '', grade: '' };
+        }
+
+        // 計算班別名稱的年級排序權重（P1-P6 -> S1-S6 -> 其他）
+        function getClassGradeSortWeight(className) {
+            if (!className) return 999;
+            const upper = className.toUpperCase();
+            const psMatch = upper.match(/([PS])\s*([1-6])/);
+            if (psMatch) {
+                const base = psMatch[1] === 'P' ? 10 : 20;
+                return base + parseInt(psMatch[2], 10);
+            }
+            const cnPrimary = className.match(/小\s*([一二三四五六1-6])/);
+            if (cnPrimary) {
+                const map = { '一': 1, '1': 1, '二': 2, '2': 2, '三': 3, '3': 3, '四': 4, '4': 4, '五': 5, '5': 5, '六': 6, '6': 6 };
+                return 10 + (map[cnPrimary[1]] || 9);
+            }
+            const cnSec = className.match(/中\s*([一二三四五六1-6])/);
+            if (cnSec) {
+                const map = { '一': 1, '1': 1, '二': 2, '2': 2, '三': 3, '3': 3, '四': 4, '4': 4, '五': 5, '5': 5, '六': 6, '6': 6 };
+                return 20 + (map[cnSec[1]] || 9);
+            }
+            return 999;
+        }
+
+        // 根據班別名稱自動推斷對應科目
+        function inferSubjectFromClassName(className) {
+            if (!className) return '';
+            if (/英文作文|英語寫作|english\s*writing/i.test(className)) return '英文作文';
+            if (/中文作文|中文寫作|作文/i.test(className)) return '中文作文';
+            if (/英文|英語|english|eng/i.test(className)) return '英文';
+            if (/中文|中國語文|chinese|chi/i.test(className)) return '中文';
+            if (/數學|math/i.test(className)) return '數學';
+            if (/功課/i.test(className)) return '功課班';
+            if (/面試/i.test(className)) return '面試班';
+            return '';
+        }
+
+        // 解析 CSV / 多行文字成為已拆好（姓名、學校、年級、導師與班別配對清單）嘅學生名單陣列
+        function parseRosterFromText(rawText) {
+            if (!rawText) return [];
+            const lines = rawText.split(/\r?\n/);
+            const studentMap = new Map();
+
+            // 拆解單行 CSV 儲存格（支援雙引號包覆）
+            const splitCsvLine = (line) => {
+                const cells = [];
+                let cur = '';
+                let inQuotes = false;
+                for (let i = 0; i < line.length; i++) {
+                    const ch = line[i];
+                    if (ch === '"') {
+                        inQuotes = !inQuotes;
+                    } else if ((ch === ',' || ch === '\t') && !inQuotes) {
+                        cells.push(cur.trim());
+                        cur = '';
+                    } else {
+                        cur += ch;
+                    }
+                }
+                cells.push(cur.trim());
+                return cells;
+            };
+
+            const nonEmptyRows = lines
+                .map(l => splitCsvLine(l))
+                .filter(cells => cells.some(c => c.length > 0));
+
+            if (nonEmptyRows.length === 0) return [];
+
+            const addStudentAssignment = (studentCell, className, teacherName = '') => {
+                const parsed = parseSingleStudentCell(studentCell);
+                if (!parsed || !parsed.name) return;
+                const cleanClass = (className || '').replace(/^["']+|["']+$/g, '').trim();
+                const cleanTeacher = (teacherName || '').replace(/^["']+|["']+$/g, '').trim();
+                const dedupKey = `${parsed.name}__${parsed.school}__${parsed.grade}`.toLowerCase();
+
+                if (!studentMap.has(dedupKey)) {
+                    studentMap.set(dedupKey, {
+                        id: dedupKey,
+                        raw: parsed.raw,
+                        name: parsed.name,
+                        school: parsed.school,
+                        grade: parsed.grade,
+                        assignments: [],
+                        teachers: [],
+                        classes: []
+                    });
+                }
+
+                const existing = studentMap.get(dedupKey);
+                if (cleanTeacher && !existing.teachers.includes(cleanTeacher)) {
+                    existing.teachers.push(cleanTeacher);
+                }
+                if (cleanClass && !existing.classes.includes(cleanClass)) {
+                    existing.classes.push(cleanClass);
+                }
+                if (cleanTeacher || cleanClass) {
+                    const alreadyLinked = existing.assignments.some(
+                        a => a.teacher === cleanTeacher && a.className === cleanClass
+                    );
+                    if (!alreadyLinked) {
+                        existing.assignments.push({
+                            teacher: cleanTeacher,
+                            className: cleanClass
+                        });
+                    }
+                }
+            };
+
+            // 偵測表頭是否包含「subject name」、「teacher」與「student」三欄（預設順序：A=subject name, B=teacher, C=student）
+            const firstRow = nonEmptyRows[0];
+            const isDefaultColLetters = firstRow.length >= 3 &&
+                firstRow[0].trim().toUpperCase() === 'A' &&
+                firstRow[1].trim().toUpperCase() === 'B' &&
+                firstRow[2].trim().toUpperCase() === 'C';
+
+            let subjectColIdx = firstRow.findIndex(c => /^(subject\s*name|subject|class\s*name|class|班別|課程名稱|課程|科目)$/i.test(c.trim()));
+            let teacherColIdx = firstRow.findIndex(c => /^(teacher\s*name|teacher|teachers|tutor\s*name|tutor|導師姓名|導師名稱|導師|老師|任教老師)$/i.test(c.trim()));
+            let studentColIdx = firstRow.findIndex(c => /^(student\s*name|student|students|學生姓名|學生名稱|學生|姓名)$/i.test(c.trim()));
+
+            const hasExplicitHeader = isDefaultColLetters || (subjectColIdx !== -1 || teacherColIdx !== -1 || studentColIdx !== -1);
+            const startRowIdx = hasExplicitHeader ? 1 : 0;
+
+            // 若無明確表頭或部分表頭未偵測到，按試算表固定三欄順序對應：第1欄=subject name、第2欄=teacher、第3欄=student
+            if (subjectColIdx === -1) subjectColIdx = 0;
+            if (teacherColIdx === -1) teacherColIdx = 1;
+            if (studentColIdx === -1) studentColIdx = 2;
+
+            let lastSeenSubject = '';
+            let lastSeenTeacher = '';
+
+            for (let r = startRowIdx; r < nonEmptyRows.length; r++) {
+                const row = nonEmptyRows[r];
+                const rawSubject = (row[subjectColIdx] || '').trim();
+                const rawTeacher = (row[teacherColIdx] || '').trim();
+                const rawStudent = (row[studentColIdx] || '').trim();
+
+                // 跳過 Google 試算表預設欄號列 (A, B, C) 或重複表頭行
+                if (rawSubject.toUpperCase() === 'A' && rawTeacher.toUpperCase() === 'B' && rawStudent.toUpperCase() === 'C') {
+                    continue;
+                }
+                if (/^(subject\s*name|subject)$/i.test(rawSubject) && /^(teacher)$/i.test(rawTeacher)) {
+                    continue;
+                }
+
+                // 支援合併儲存格向下延續（若該行 subject name 或 teacher 留空，自動繼承上一行的值）
+                if (rawSubject) lastSeenSubject = rawSubject;
+                if (rawTeacher) lastSeenTeacher = rawTeacher;
+
+                const effectiveSubject = rawSubject || lastSeenSubject;
+                const effectiveTeacher = rawTeacher || lastSeenTeacher;
+
+                if (rawStudent) {
+                    addStudentAssignment(rawStudent, effectiveSubject, effectiveTeacher);
+                }
+            }
+
+            return Array.from(studentMap.values());
+        }
+
+        // 第一步：更新「導師 (Teacher)」下拉選單
+        function populateTeacherFilterOptions(keepSelected = true) {
+            const prevTeacher = keepSelected ? rosterTeacherFilter.value : '';
+            const teacherClassMap = new Map(); // teacher -> Set of classes
+
+            studentRosterList.forEach(item => {
+                (item.assignments || []).forEach(a => {
+                    if (a.teacher) {
+                        if (!teacherClassMap.has(a.teacher)) {
+                            teacherClassMap.set(a.teacher, new Set());
+                        }
+                        if (a.className) {
+                            teacherClassMap.get(a.teacher).add(a.className);
+                        }
+                    }
+                });
+            });
+
+            const sortedTeachers = Array.from(teacherClassMap.keys()).sort((a, b) =>
+                a.localeCompare(b, 'zh-Hant')
+            );
+
+            rosterTeacherFilter.innerHTML = '<option value="">1. 選擇導師 (Teacher)</option>';
+            sortedTeachers.forEach(t => {
+                const classCount = teacherClassMap.get(t).size;
+                const opt = document.createElement('option');
+                opt.value = t;
+                opt.textContent = classCount > 0 ? `${t} (${classCount}班)` : t;
+                rosterTeacherFilter.appendChild(opt);
+            });
+
+            if (prevTeacher && sortedTeachers.includes(prevTeacher)) {
+                rosterTeacherFilter.value = prevTeacher;
+            }
+        }
+
+        // 第二步：根據所選導師更新「班別 (Subject Name)」篩選選單（嚴格按 P1-P6 -> S1-S6 年級順序排列）
+        function populateClassFilterOptions(keepSelected = true) {
+            const selectedTeacher = rosterTeacherFilter.value;
+            const prevClass = keepSelected ? rosterClassFilter.value : '';
+
+            const classStudentsMap = new Map(); // className -> Set of student ids
+            studentRosterList.forEach(item => {
+                const assignments = item.assignments || [];
+                if (assignments.length > 0) {
+                    assignments.forEach(a => {
+                        if (!a.className) return;
+                        if (selectedTeacher && a.teacher !== selectedTeacher) return;
+                        if (!classStudentsMap.has(a.className)) {
+                            classStudentsMap.set(a.className, new Set());
+                        }
+                        classStudentsMap.get(a.className).add(item.id);
+                    });
+                } else if (!selectedTeacher) {
+                    (item.classes || []).forEach(cls => {
+                        if (!cls) return;
+                        if (!classStudentsMap.has(cls)) {
+                            classStudentsMap.set(cls, new Set());
+                        }
+                        classStudentsMap.get(cls).add(item.id);
+                    });
+                }
+            });
+
+            const sortedClasses = Array.from(classStudentsMap.keys()).sort((a, b) => {
+                const weightA = getClassGradeSortWeight(a);
+                const weightB = getClassGradeSortWeight(b);
+                if (weightA !== weightB) return weightA - weightB;
+                return a.localeCompare(b, 'zh-Hant');
+            });
+
+            const hasTeachersInSheet = rosterTeacherFilter.options.length > 1;
+            if (!selectedTeacher && hasTeachersInSheet) {
+                rosterClassFilter.innerHTML = '<option value="">2. 請先選擇導師，或直接選擇全部班別</option>';
+            } else {
+                rosterClassFilter.innerHTML = selectedTeacher
+                    ? `<option value="">2. 選擇 ${selectedTeacher} 的班別 (共 ${sortedClasses.length} 班)</option>`
+                    : '<option value="">2. 選擇班別 (Subject Name)</option>';
+            }
+
+            sortedClasses.forEach(cls => {
+                const count = classStudentsMap.get(cls).size;
+                const opt = document.createElement('option');
+                opt.value = cls;
+                opt.textContent = `${cls} (${count}人)`;
+                rosterClassFilter.appendChild(opt);
+            });
+
+            if (prevClass && sortedClasses.includes(prevClass)) {
+                rosterClassFilter.value = prevClass;
+            }
+        }
+
+        // 統一更新導師與班別下拉選單
+        function populateRosterFilterOptions(keepSelected = true) {
+            populateTeacherFilterOptions(keepSelected);
+            populateClassFilterOptions(keepSelected);
+        }
+
+        // 第三步：渲染篩選後嘅學生名冊下拉選單
+        function renderRosterDropdown(autoFocusSelect = false) {
+            const selectedTeacher = rosterTeacherFilter.value;
+            const selectedClass = rosterClassFilter.value;
+            const kw = studentRosterSearch.value.trim().toLowerCase();
+            const currentVal = studentRosterSelect.value;
+
+            const hasFilter = Boolean(selectedTeacher || selectedClass || kw);
+            studentRosterSelect.innerHTML = '';
+
+            if (studentRosterList.length === 0) {
+                const emptyOpt = document.createElement('option');
+                emptyOpt.value = '';
+                emptyOpt.textContent = '-- 暫無試算表名單，請按右上「同步試算表」或直接於下方手動填寫 --';
+                studentRosterSelect.appendChild(emptyOpt);
+                return;
+            }
+
+            if (!hasFilter) {
+                const guideOpt = document.createElement('option');
+                guideOpt.value = '';
+                guideOpt.textContent = `3. 請先選擇導師與班別，或輸入姓名搜尋（名冊共 ${studentRosterList.length} 位學生）`;
+                studentRosterSelect.appendChild(guideOpt);
+                return;
+            }
+
+            const filtered = studentRosterList.filter(item => {
+                const assignments = item.assignments || [];
+                if (selectedTeacher || selectedClass) {
+                    if (assignments.length > 0) {
+                        const matchAssignment = assignments.some(a => {
+                            if (selectedTeacher && a.teacher !== selectedTeacher) return false;
+                            if (selectedClass && a.className !== selectedClass) return false;
+                            return true;
+                        });
+                        if (!matchAssignment) return false;
+                    } else {
+                        if (selectedTeacher && !(item.teachers || []).includes(selectedTeacher)) return false;
+                        if (selectedClass && !(item.classes || []).includes(selectedClass)) return false;
+                    }
+                }
+
+                if (kw) {
+                    const classesStr = (item.classes || []).join(' ').toLowerCase();
+                    const teachersStr = (item.teachers || []).join(' ').toLowerCase();
+                    const matchKw = item.raw.toLowerCase().includes(kw) ||
+                                    item.name.toLowerCase().includes(kw) ||
+                                    item.school.toLowerCase().includes(kw) ||
+                                    item.grade.toLowerCase().includes(kw) ||
+                                    classesStr.includes(kw) ||
+                                    teachersStr.includes(kw);
+                    if (!matchKw) return false;
+                }
+                return true;
+            });
+
+            const filterLabel = [selectedTeacher, selectedClass].filter(Boolean).join(' • ');
+            const defaultOpt = document.createElement('option');
+            defaultOpt.value = '';
+            defaultOpt.textContent = filtered.length > 0
+                ? `3. 請選擇學生自動匯入資料（${filterLabel ? filterLabel + '：' : ''}共 ${filtered.length} 位）`
+                : '-- 找不到符合條件的學生，請更改篩選條件 --';
+            studentRosterSelect.appendChild(defaultOpt);
+
+            filtered.forEach(item => {
+                const opt = document.createElement('option');
+                opt.value = item.id;
+                const extraClassTag = (!selectedClass && item.classes && item.classes.length > 0)
+                    ? ` [${item.classes.join('、')}]`
+                    : '';
+                opt.textContent = `${item.raw}${extraClassTag}`;
+                studentRosterSelect.appendChild(opt);
+            });
+
+            if (filtered.length === 1) {
+                studentRosterSelect.value = filtered[0].id;
+                applyStudentRosterItem(filtered[0], true);
+            } else if (currentVal && filtered.some(i => i.id === currentVal)) {
+                studentRosterSelect.value = currentVal;
+            } else if (autoFocusSelect && filtered.length > 1) {
+                studentRosterSelect.focus();
+            }
+        }
+
+        // 套用選取的學生資料到表單欄位（包含導師名稱、學生名稱、就讀學校、年級與科目）
+        function applyStudentRosterItem(item, notify = true) {
+            if (!item) return;
+            studentNameInput.value = item.name || '';
+            schoolNameInput.value = item.school || '';
+            if (item.grade) {
+                const hasOption = Array.from(gradeLevelInput.options).some(opt => opt.value === item.grade);
+                gradeLevelInput.value = hasOption ? item.grade : '';
+            } else {
+                gradeLevelInput.value = '';
+            }
+
+            // 自動帶入導師名稱（優先採用篩選器已選導師，否則若學生只有一位導師則自動填入）
+            const chosenTeacher = rosterTeacherFilter.value || (item.teachers && item.teachers.length === 1 ? item.teachers[0] : '');
+            if (chosenTeacher) {
+                tutorNameInput.value = chosenTeacher;
+                localStorage.setItem('tsec_tutor_name', chosenTeacher);
+            }
+
+            // 嘗試根據目前所選班別（或學生所屬唯一班別）自動帶入科目
+            const activeClass = rosterClassFilter.value || (item.classes && item.classes.length === 1 ? item.classes[0] : '');
+            const inferredSubj = inferSubjectFromClassName(activeClass);
+            if (inferredSubj) {
+                const subjOpt = Array.from(subjectNameInput.options).find(opt => opt.value === inferredSubj && !opt.disabled);
+                if (subjOpt) {
+                    subjectNameInput.value = inferredSubj;
+                }
+            }
+
+            if (notify) {
+                const infoParts = [chosenTeacher, item.name, item.school, item.grade, inferredSubj].filter(Boolean);
+                showToast(`已自動填入：${infoParts.join(' • ')}`, 'success');
+            }
+        }
+
+        // 透過 JSONP (<script>) 繞過瀏覽器 CORS 限制讀取 Google Spreadsheet 資料
+        function fetchGoogleSheetViaJsonp() {
+            return new Promise((resolve, reject) => {
+                const callbackName = 'tsecGvizCb_' + Date.now() + '_' + Math.floor(Math.random() * 10000);
+                const script = document.createElement('script');
+                let settled = false;
+
+                const cleanup = () => {
+                    if (script.parentNode) script.parentNode.removeChild(script);
+                    try { delete window[callbackName]; } catch (e) { window[callbackName] = undefined; }
+                };
+
+                const timer = setTimeout(() => {
+                    if (settled) return;
+                    settled = true;
+                    cleanup();
+                    reject(new Error('JSONP timeout'));
+                }, 8000);
+
+                window[callbackName] = (response) => {
+                    if (settled) return;
+                    settled = true;
+                    clearTimeout(timer);
+                    cleanup();
+
+                    try {
+                        if (!response || response.status === 'error' || !response.table) {
+                            reject(new Error('Invalid gviz response'));
+                            return;
+                        }
+                        const cols = (response.table.cols || []).map(c => (c.label || '').trim());
+                        const rows = response.table.rows || [];
+                        const csvLines = [];
+
+                        const escapeCsv = (val) => {
+                            const s = String(val == null ? '' : val).trim();
+                            if (s.includes(',') || s.includes('"') || s.includes('\n')) {
+                                return '"' + s.replace(/"/g, '""') + '"';
+                            }
+                            return s;
+                        };
+
+                        if (cols.some(c => c.length > 0)) {
+                            csvLines.push(cols.map(escapeCsv).join(','));
+                        }
+
+                        rows.forEach(r => {
+                            const cells = (r.c || []).map(cell => {
+                                if (!cell) return '';
+                                return cell.f != null ? cell.f : (cell.v != null ? cell.v : '');
+                            });
+                            if (cells.some(v => String(v).trim().length > 0)) {
+                                csvLines.push(cells.map(escapeCsv).join(','));
+                            }
+                        });
+
+                        resolve(csvLines.join('\n'));
+                    } catch (err) {
+                        reject(err);
+                    }
+                };
+
+                script.onerror = () => {
+                    if (settled) return;
+                    settled = true;
+                    clearTimeout(timer);
+                    cleanup();
+                    reject(new Error('JSONP script error'));
+                };
+
+                script.src = `https://docs.google.com/spreadsheets/d/${GOOGLE_SHEET_ID}/gviz/tq?gid=${GOOGLE_SHEET_GID}&tqx=out:json;responseHandler:${callbackName}&_=${Date.now()}`;
+                document.head.appendChild(script);
+            });
+        }
+
+        // 從 Google Spreadsheet 抓取名單（優先使用無 CORS 限制的 JSONP，再備援 CSV fetch 與本機快取）
+        async function fetchGoogleSheetRoster(showNotify = false) {
+            sheetSyncBadge.textContent = '同步並解析中...';
+            sheetSyncBadge.className = 'text-[11px] font-medium px-2 py-0.5 rounded-full bg-amber-100 text-amber-800';
+
+            // 1. 優先嘗試 JSONP 通道（解決預覽沙盒 CORS 阻擋問題）
+            try {
+                const gvizCsvText = await fetchGoogleSheetViaJsonp();
+                const parsed = parseRosterFromText(gvizCsvText);
+                if (parsed.length > 0) {
+                    studentRosterList = parsed;
+                    localStorage.setItem('tsec_student_roster_cache_v10', JSON.stringify(parsed));
+                    populateRosterFilterOptions(true);
+                    renderRosterDropdown();
+                    sheetSyncBadge.textContent = `已同步試算表 (${parsed.length}人)`;
+                    sheetSyncBadge.className = 'text-[11px] font-medium px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700';
+                    if (showNotify) {
+                        showToast(`成功從 Google 試算表載入並解析 ${parsed.length} 位學生資料！`, 'success');
+                    }
+                    return true;
+                }
+            } catch (e) {
+                // JSONP 失敗時繼續嘗試直接 fetch CSV
+            }
+
+            // 2. 備援：嘗試直接 fetch CSV
+            const urls = [
+                `https://docs.google.com/spreadsheets/d/${GOOGLE_SHEET_ID}/gviz/tq?tqx=out:csv&gid=${GOOGLE_SHEET_GID}`,
+                `https://docs.google.com/spreadsheets/d/${GOOGLE_SHEET_ID}/export?format=csv&gid=${GOOGLE_SHEET_GID}`
+            ];
+
+            for (const url of urls) {
+                try {
+                    const resp = await fetch(url, { cache: 'no-store' });
+                    if (!resp.ok) continue;
+                    const csvText = await resp.text();
+                    if (csvText.trim().startsWith('<!DOCTYPE') || csvText.includes('accounts.google.com')) {
+                        continue;
+                    }
+                    const parsed = parseRosterFromText(csvText);
+                    if (parsed.length > 0) {
+                        studentRosterList = parsed;
+                        localStorage.setItem('tsec_student_roster_cache_v10', JSON.stringify(parsed));
+                        populateRosterFilterOptions(true);
+                        renderRosterDropdown();
+                        sheetSyncBadge.textContent = `已同步試算表 (${parsed.length}人)`;
+                        sheetSyncBadge.className = 'text-[11px] font-medium px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700';
+                        if (showNotify) {
+                            showToast(`成功從 Google 試算表載入並解析 ${parsed.length} 位學生資料！`, 'success');
+                        }
+                        return true;
+                    }
+                } catch (e) {
+                    // 繼續嘗試下一個端點或使用本地快取
+                }
+            }
+
+            // 3. 備援：嘗試載入最新本機快取
+            const cached = localStorage.getItem('tsec_student_roster_cache_v10');
+            if (cached) {
+                try {
+                    const parsedCache = JSON.parse(cached);
+                    if (Array.isArray(parsedCache) && parsedCache.length > 0) {
+                        studentRosterList = parsedCache;
+                        populateRosterFilterOptions(true);
+                        renderRosterDropdown();
+                        sheetSyncBadge.textContent = `已載入快取名單 (${parsedCache.length}人)`;
+                        sheetSyncBadge.className = 'text-[11px] font-medium px-2 py-0.5 rounded-full bg-brand-100 text-brand-700';
+                        if (showNotify) {
+                            showToast('試算表暫時無法連線，已載入本機快取名單。', 'info');
+                        }
+                        return false;
+                    }
+                } catch (e) {}
+            }
+
+            populateRosterFilterOptions(false);
+            renderRosterDropdown();
+            sheetSyncBadge.textContent = '未能讀取試算表';
+            sheetSyncBadge.className = 'text-[11px] font-medium px-2 py-0.5 rounded-full bg-amber-100 text-amber-800';
+            if (showNotify) {
+                showToast('未能自動讀取試算表，請確認網路連線或試算表共用權限為「知道連結的任何人均可檢視」。', 'error');
+            }
+            return false;
+        }
+
+        // 導師選擇、班別選擇、搜尋框及重設篩選事件綁定
+        rosterTeacherFilter.addEventListener('change', () => {
+            const chosenTeacher = rosterTeacherFilter.value;
+            if (chosenTeacher) {
+                tutorNameInput.value = chosenTeacher;
+                localStorage.setItem('tsec_tutor_name', chosenTeacher);
+            }
+            populateClassFilterOptions(false);
+            renderRosterDropdown(false);
+            if (chosenTeacher && rosterClassFilter.options.length > 1) {
+                rosterClassFilter.focus();
+            }
+        });
+
+        rosterClassFilter.addEventListener('change', () => {
+            renderRosterDropdown(true);
+        });
+
+        studentRosterSearch.addEventListener('input', () => {
+            renderRosterDropdown(false);
+        });
+
+        resetRosterFilterBtn.addEventListener('click', () => {
+            rosterTeacherFilter.value = '';
+            populateClassFilterOptions(false);
+            rosterClassFilter.value = '';
+            studentRosterSearch.value = '';
+            studentRosterSelect.value = '';
+            renderRosterDropdown();
+        });
+
+        studentRosterSelect.addEventListener('change', (e) => {
+            const selectedId = e.target.value;
+            if (!selectedId) return;
+            const found = studentRosterList.find(item => item.id === selectedId);
+            if (found) {
+                applyStudentRosterItem(found, true);
+            }
+        });
+
+        refreshSheetBtn.addEventListener('click', () => {
+            fetchGoogleSheetRoster(true);
+        });
+
+        // 載入已儲存的導師名稱與 API Key，並初始化當日日期與學生名冊
         window.addEventListener('DOMContentLoaded', () => {
             const savedTutor = localStorage.getItem('tsec_tutor_name');
             if (savedTutor) tutorNameInput.value = savedTutor;
@@ -505,6 +1222,8 @@
             if (!dailyDateInput.value) {
                 dailyDateInput.value = getTodayDateString();
             }
+
+            fetchGoogleSheetRoster(false);
         });
 
         // 記憶導師名稱
@@ -518,33 +1237,40 @@
         // 模式切換邏輯
         function switchMode(mode) {
             currentMode = mode;
+            const dailyOnlySubjects = subjectNameInput.querySelectorAll('.daily-only-subject');
             if (mode === 'exam') {
-                // 分頁按鈕樣式
                 modeExamBtn.className = 'py-2.5 px-3 rounded-xl font-bold text-sm flex items-center justify-center gap-2 transition-all bg-white text-brand-700 shadow-sm';
                 modeDailyBtn.className = 'py-2.5 px-3 rounded-xl font-bold text-sm flex items-center justify-center gap-2 transition-all text-slate-600 hover:text-slate-800';
                 
-                // 標題與欄位顯示切換
                 headerSubtitle.textContent = '試後跟進語音轉 WhatsApp 助手';
                 subjectLabel.textContent = '考試科目';
+                dailyOnlySubjects.forEach(opt => {
+                    opt.classList.add('hidden');
+                    opt.disabled = true;
+                });
+                if (subjectNameInput.value === '功課班' || subjectNameInput.value === '面試班') {
+                    subjectNameInput.value = '';
+                }
                 scoreFieldContainer.classList.remove('hidden');
                 examMonthFieldContainer.classList.remove('hidden');
                 dailyDateFieldContainer.classList.add('hidden');
                 dailyRatingsContainer.classList.add('hidden');
 
-                // 步驟 2 提示切換
                 step2Title.textContent = '口頭描述試卷情況';
                 examTipsBox.classList.remove('hidden');
                 dailyTipsBox.classList.add('hidden');
                 extraNotesLabel.innerHTML = '文字補充 <span class="font-normal text-slate-400">(選填：如不方便錄音，或想補充特定題號/分數細節，可直接在此輸入)</span>';
                 extraNotesInput.placeholder = '例：第14、15題分數加減大意錯；平時上堂做數好快但容易分心，下次考前會同佢操多兩份模擬卷...';
             } else {
-                // 分頁按鈕樣式
                 modeDailyBtn.className = 'py-2.5 px-3 rounded-xl font-bold text-sm flex items-center justify-center gap-2 transition-all bg-white text-brand-700 shadow-sm';
                 modeExamBtn.className = 'py-2.5 px-3 rounded-xl font-bold text-sm flex items-center justify-center gap-2 transition-all text-slate-600 hover:text-slate-800';
 
-                // 標題與欄位顯示切換
                 headerSubtitle.textContent = '日常課堂學習評語語音轉 WhatsApp 助手';
                 subjectLabel.textContent = '科目';
+                dailyOnlySubjects.forEach(opt => {
+                    opt.classList.remove('hidden');
+                    opt.disabled = false;
+                });
                 scoreFieldContainer.classList.add('hidden');
                 examMonthFieldContainer.classList.add('hidden');
                 dailyDateFieldContainer.classList.remove('hidden');
@@ -553,7 +1279,6 @@
                 }
                 dailyRatingsContainer.classList.remove('hidden');
 
-                // 步驟 2 提示切換
                 step2Title.textContent = '口頭描述學生日常課堂表現';
                 examTipsBox.classList.add('hidden');
                 dailyTipsBox.classList.remove('hidden');
@@ -565,8 +1290,14 @@
         modeExamBtn.addEventListener('click', () => switchMode('exam'));
         modeDailyBtn.addEventListener('click', () => switchMode('daily'));
 
-        // 清空選填資料 (保留導師名稱，日常評語日期重設為當日)
+        // 清空選填資料
         clearFieldsBtn.addEventListener('click', () => {
+            rosterTeacherFilter.value = '';
+            populateClassFilterOptions(false);
+            rosterClassFilter.value = '';
+            studentRosterSearch.value = '';
+            studentRosterSelect.value = '';
+            renderRosterDropdown();
             studentNameInput.value = '';
             schoolNameInput.value = '';
             gradeLevelInput.value = '';
@@ -670,14 +1401,12 @@
 
         // 開始或繼續錄音
         async function startOrResumeRecording() {
-            // 情況一：從暫停狀態恢復繼續錄音
             if (isRecording && isPaused) {
                 isPaused = false;
                 if (audioContext && audioContext.state === 'suspended') {
                     await audioContext.resume().catch(() => {});
                 }
 
-                // UI 切換為錄音中
                 recIndicatorDot.className = 'w-3 h-3 rounded-full bg-red-500 animate-ping';
                 startRecordBtn.classList.add('hidden');
                 pauseRecordBtn.classList.remove('hidden');
@@ -693,7 +1422,6 @@
                 return;
             }
 
-            // 情況二：全新開始錄音
             try {
                 mediaStream = await navigator.mediaDevices.getUserMedia({ audio: true });
                 const AudioCtx = window.AudioContext || window.webkitAudioContext;
@@ -725,7 +1453,6 @@
                 secondsElapsed = 0;
                 timerDisplay.textContent = '00:00';
 
-                // UI 切換為錄音中（隱藏開始按鈕，顯示「暫停」與「完成錄音」獨立按鈕）
                 recIndicatorDot.className = 'w-3 h-3 rounded-full bg-red-500 animate-ping';
                 startRecordBtn.classList.add('hidden');
                 pauseRecordBtn.classList.remove('hidden');
@@ -746,13 +1473,12 @@
             }
         }
 
-        // 暫停錄音（保留已錄製片段）
+        // 暫停錄音
         function pauseRecording() {
             if (!isRecording || isPaused) return;
             isPaused = true;
             clearInterval(timerInterval);
 
-            // UI 切換為已暫停（顯示「繼續錄音」與「完成錄音」）
             recIndicatorDot.className = 'w-3 h-3 rounded-full bg-amber-500';
             startRecordText.textContent = '繼續錄音';
             startRecordBtn.classList.remove('hidden');
@@ -787,7 +1513,6 @@
                 audioContext = null;
             }
 
-            // 合併音訊緩衝區並編碼為 WAV
             const merged = new Float32Array(recordingLength);
             let offset = 0;
             for (let i = 0; i < leftChannelData.length; i++) {
@@ -802,7 +1527,6 @@
                 audioPreviewBox.classList.remove('hidden');
             }
 
-            // 恢復待機按鈕狀態
             recIndicatorDot.className = 'w-3 h-3 rounded-full bg-emerald-500';
             startRecordText.textContent = '重新錄音';
             startRecordBtn.classList.remove('hidden');
@@ -813,12 +1537,10 @@
             recordingStatusBadge.className = 'text-xs font-medium px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-700';
         }
 
-        // 三段式錄音按鈕事件綁定
         startRecordBtn.addEventListener('click', startOrResumeRecording);
         pauseRecordBtn.addEventListener('click', pauseRecording);
         finishRecordBtn.addEventListener('click', finishRecording);
 
-        // 刪除並重新錄音
         reRecordBtn.addEventListener('click', () => {
             audioBlob = null;
             audioPlayer.src = '';
@@ -834,7 +1556,6 @@
             recordingStatusBadge.className = 'text-xs font-medium px-2.5 py-1 rounded-full bg-slate-100 text-slate-500';
         });
 
-        // 將 Blob 轉換為 Base64
         function blobToBase64(blob) {
             return new Promise((resolve, reject) => {
                 const reader = new FileReader();
@@ -847,7 +1568,6 @@
             });
         }
 
-        // 呼叫 Google Gemini API 生成跟進訊息
         generateBtn.addEventListener('click', async () => {
             if (isRecording) {
                 finishRecording();
@@ -863,13 +1583,11 @@
             generateBtn.disabled = true;
 
             try {
-                // 若日常日期欄位被清空，自動補回當日日期
                 const effectiveDailyDate = dailyDateInput.value.trim() || getTodayDateString();
                 if (!dailyDateInput.value.trim()) {
                     dailyDateInput.value = effectiveDailyDate;
                 }
 
-                // 收集表單選填資料
                 const metadata = {
                     tutorName: tutorNameInput.value.trim(),
                     studentName: studentNameInput.value.trim(),
@@ -888,7 +1606,6 @@
                 let userPromptText = '';
 
                 if (currentMode === 'daily') {
-                    // ==================== 模式 B：日常課堂學習評語 ====================
                     systemPrompt = `你是香港「目標星級教育中心」的資深教學顧問及導師助理。你的任務是聆聽導師口頭描述學生平日補習課堂的日常學習狀況（及參考文字補充），並整理成一則專業、溫暖、親切且具鼓勵性的「日常課堂學習評語」WhatsApp 訊息發送給學生家長，讓家長緊貼小朋友平時的學習進度與狀態。
 
 【核心溝通原則與管理層要求】（必須嚴格遵守）：
@@ -949,7 +1666,6 @@
                         userPromptText += `\n【導師額外文字補充】：\n${extraNotes}\n`;
                     }
                 } else {
-                    // ==================== 模式 A：試後跟進助手 ====================
                     let subjectReferenceGuide = '';
                     if (metadata.subjectName === '數學') {
                         subjectReferenceGuide = `
@@ -1133,7 +1849,6 @@ F. 長文寫作 (21/24)
 （結尾加上正面的鼓勵說話，展現對學生的信心！）💪✨`;
                     }
 
-                    // 建構 System Instruction (嚴格遵循教育中心管理層要求與科目參考格式)
                     systemPrompt = `你是香港「目標星級教育中心」的資深教學顧問及導師助理。你的任務是聆聽導師口頭描述學生學校考試卷的錄音（及參考文字補充），並整理成一則專業、誠懇、具建設性的 WhatsApp 訊息發送給學生家長。
 
 【核心溝通原則與管理層要求】（必須嚴格遵守）：
@@ -1156,7 +1871,6 @@ ${subjectReferenceGuide}
 
 請直接輸出最終可以複製發送的 WhatsApp 訊息內容，不要包含任何額外的開場白或解釋文字。`;
 
-                    // 組合 User Prompt
                     userPromptText = `請根據以下提供的資料與錄音，生成給家長的 WhatsApp 試後跟進訊息：\n\n【導師手動填寫的資料（空白代表未填寫）】：\n`;
                     userPromptText += `- 導師名稱：${metadata.tutorName || '（未填寫，請從錄音分析）'}\n`;
                     userPromptText += `- 學生名稱：${metadata.studentName || '（未填寫，請從錄音分析，若無則隱藏此欄）'}\n`;
@@ -1171,7 +1885,6 @@ ${subjectReferenceGuide}
                     }
                 }
 
-                // 組裝 API Contents
                 const parts = [{ text: userPromptText }];
                 if (audioBlob) {
                     const base64Audio = await blobToBase64(audioBlob);
@@ -1183,7 +1896,6 @@ ${subjectReferenceGuide}
                     });
                 }
 
-                // 取得 API Key (優先使用自訂輸入的 Key，否則使用環境變數)
                 const apiKey = customApiKeyInput.value.trim() || (typeof __api_key !== 'undefined' ? __api_key : '');
                 const modelName = 'gemini-3-flash-preview';
                 const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${encodeURIComponent(apiKey)}`;
@@ -1225,7 +1937,6 @@ ${subjectReferenceGuide}
                     throw new Error('AI 未能回傳有效文字內容，請重試。');
                 }
 
-                // 顯示生成結果
                 outputMessage.value = generatedText.trim();
                 resultSection.classList.remove('hidden');
                 resultSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -1240,7 +1951,6 @@ ${subjectReferenceGuide}
             }
         });
 
-        // 一鍵複製訊息
         copyBtn.addEventListener('click', () => {
             const text = outputMessage.value;
             if (!text) return;
@@ -1256,7 +1966,6 @@ ${subjectReferenceGuide}
             window.getSelection().removeAllRanges();
         });
 
-        // 直接開啟 WhatsApp 傳送
         whatsappShareBtn.addEventListener('click', () => {
             const text = outputMessage.value.trim();
             if (!text) return;
