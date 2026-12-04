@@ -1223,6 +1223,7 @@
                 dailyDateInput.value = getTodayDateString();
             }
 
+            // 自動嘗試同步 Google Spreadsheet 學生名冊
             fetchGoogleSheetRoster(false);
         });
 
@@ -1239,9 +1240,11 @@
             currentMode = mode;
             const dailyOnlySubjects = subjectNameInput.querySelectorAll('.daily-only-subject');
             if (mode === 'exam') {
+                // 分頁按鈕樣式
                 modeExamBtn.className = 'py-2.5 px-3 rounded-xl font-bold text-sm flex items-center justify-center gap-2 transition-all bg-white text-brand-700 shadow-sm';
                 modeDailyBtn.className = 'py-2.5 px-3 rounded-xl font-bold text-sm flex items-center justify-center gap-2 transition-all text-slate-600 hover:text-slate-800';
                 
+                // 標題與欄位顯示切換
                 headerSubtitle.textContent = '試後跟進語音轉 WhatsApp 助手';
                 subjectLabel.textContent = '考試科目';
                 dailyOnlySubjects.forEach(opt => {
@@ -1256,15 +1259,18 @@
                 dailyDateFieldContainer.classList.add('hidden');
                 dailyRatingsContainer.classList.add('hidden');
 
+                // 步驟 2 提示切換
                 step2Title.textContent = '口頭描述試卷情況';
                 examTipsBox.classList.remove('hidden');
                 dailyTipsBox.classList.add('hidden');
                 extraNotesLabel.innerHTML = '文字補充 <span class="font-normal text-slate-400">(選填：如不方便錄音，或想補充特定題號/分數細節，可直接在此輸入)</span>';
                 extraNotesInput.placeholder = '例：第14、15題分數加減大意錯；平時上堂做數好快但容易分心，下次考前會同佢操多兩份模擬卷...';
             } else {
+                // 分頁按鈕樣式
                 modeDailyBtn.className = 'py-2.5 px-3 rounded-xl font-bold text-sm flex items-center justify-center gap-2 transition-all bg-white text-brand-700 shadow-sm';
                 modeExamBtn.className = 'py-2.5 px-3 rounded-xl font-bold text-sm flex items-center justify-center gap-2 transition-all text-slate-600 hover:text-slate-800';
 
+                // 標題與欄位顯示切換
                 headerSubtitle.textContent = '日常課堂學習評語語音轉 WhatsApp 助手';
                 subjectLabel.textContent = '科目';
                 dailyOnlySubjects.forEach(opt => {
@@ -1279,6 +1285,7 @@
                 }
                 dailyRatingsContainer.classList.remove('hidden');
 
+                // 步驟 2 提示切換
                 step2Title.textContent = '口頭描述學生日常課堂表現';
                 examTipsBox.classList.add('hidden');
                 dailyTipsBox.classList.remove('hidden');
@@ -1401,12 +1408,14 @@
 
         // 開始或繼續錄音
         async function startOrResumeRecording() {
+            // 情況一：從暫停狀態恢復繼續錄音
             if (isRecording && isPaused) {
                 isPaused = false;
                 if (audioContext && audioContext.state === 'suspended') {
                     await audioContext.resume().catch(() => {});
                 }
 
+                // UI 切換為錄音中
                 recIndicatorDot.className = 'w-3 h-3 rounded-full bg-red-500 animate-ping';
                 startRecordBtn.classList.add('hidden');
                 pauseRecordBtn.classList.remove('hidden');
@@ -1422,6 +1431,7 @@
                 return;
             }
 
+            // 情況二：全新開始錄音
             try {
                 mediaStream = await navigator.mediaDevices.getUserMedia({ audio: true });
                 const AudioCtx = window.AudioContext || window.webkitAudioContext;
@@ -1453,6 +1463,7 @@
                 secondsElapsed = 0;
                 timerDisplay.textContent = '00:00';
 
+                // UI 切換為錄音中（隱藏開始按鈕，顯示「暫停」與「完成錄音」獨立按鈕）
                 recIndicatorDot.className = 'w-3 h-3 rounded-full bg-red-500 animate-ping';
                 startRecordBtn.classList.add('hidden');
                 pauseRecordBtn.classList.remove('hidden');
@@ -1473,12 +1484,13 @@
             }
         }
 
-        // 暫停錄音
+        // 暫停錄音（保留已錄製片段）
         function pauseRecording() {
             if (!isRecording || isPaused) return;
             isPaused = true;
             clearInterval(timerInterval);
 
+            // UI 切換為已暫停（顯示「繼續錄音」與「完成錄音」）
             recIndicatorDot.className = 'w-3 h-3 rounded-full bg-amber-500';
             startRecordText.textContent = '繼續錄音';
             startRecordBtn.classList.remove('hidden');
@@ -1513,6 +1525,7 @@
                 audioContext = null;
             }
 
+            // 合併音訊緩衝區並編碼為 WAV
             const merged = new Float32Array(recordingLength);
             let offset = 0;
             for (let i = 0; i < leftChannelData.length; i++) {
@@ -1527,6 +1540,7 @@
                 audioPreviewBox.classList.remove('hidden');
             }
 
+            // 恢復待機按鈕狀態
             recIndicatorDot.className = 'w-3 h-3 rounded-full bg-emerald-500';
             startRecordText.textContent = '重新錄音';
             startRecordBtn.classList.remove('hidden');
@@ -1537,10 +1551,12 @@
             recordingStatusBadge.className = 'text-xs font-medium px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-700';
         }
 
+        // 三段式錄音按鈕事件綁定
         startRecordBtn.addEventListener('click', startOrResumeRecording);
         pauseRecordBtn.addEventListener('click', pauseRecording);
         finishRecordBtn.addEventListener('click', finishRecording);
 
+        // 刪除並重新錄音
         reRecordBtn.addEventListener('click', () => {
             audioBlob = null;
             audioPlayer.src = '';
@@ -1556,6 +1572,7 @@
             recordingStatusBadge.className = 'text-xs font-medium px-2.5 py-1 rounded-full bg-slate-100 text-slate-500';
         });
 
+        // 將 Blob 轉換為 Base64
         function blobToBase64(blob) {
             return new Promise((resolve, reject) => {
                 const reader = new FileReader();
@@ -1568,6 +1585,7 @@
             });
         }
 
+        // 呼叫 Google Gemini API 生成跟進訊息
         generateBtn.addEventListener('click', async () => {
             if (isRecording) {
                 finishRecording();
@@ -1583,11 +1601,13 @@
             generateBtn.disabled = true;
 
             try {
+                // 若日常日期欄位被清空，自動補回當日日期
                 const effectiveDailyDate = dailyDateInput.value.trim() || getTodayDateString();
                 if (!dailyDateInput.value.trim()) {
                     dailyDateInput.value = effectiveDailyDate;
                 }
 
+                // 收集表單選填資料
                 const metadata = {
                     tutorName: tutorNameInput.value.trim(),
                     studentName: studentNameInput.value.trim(),
@@ -1606,6 +1626,7 @@
                 let userPromptText = '';
 
                 if (currentMode === 'daily') {
+                    // ==================== 模式 B：日常課堂學習評語 ====================
                     systemPrompt = `你是香港「目標星級教育中心」的資深教學顧問及導師助理。你的任務是聆聽導師口頭描述學生平日補習課堂的日常學習狀況（及參考文字補充），並整理成一則專業、溫暖、親切且具鼓勵性的「日常課堂學習評語」WhatsApp 訊息發送給學生家長，讓家長緊貼小朋友平時的學習進度與狀態。
 
 【核心溝通原則與管理層要求】（必須嚴格遵守）：
@@ -1666,6 +1687,7 @@
                         userPromptText += `\n【導師額外文字補充】：\n${extraNotes}\n`;
                     }
                 } else {
+                    // ==================== 模式 A：試後跟進助手 ====================
                     let subjectReferenceGuide = '';
                     if (metadata.subjectName === '數學') {
                         subjectReferenceGuide = `
@@ -1849,6 +1871,7 @@ F. 長文寫作 (21/24)
 （結尾加上正面的鼓勵說話，展現對學生的信心！）💪✨`;
                     }
 
+                    // 建構 System Instruction (嚴格遵循教育中心管理層要求與科目參考格式)
                     systemPrompt = `你是香港「目標星級教育中心」的資深教學顧問及導師助理。你的任務是聆聽導師口頭描述學生學校考試卷的錄音（及參考文字補充），並整理成一則專業、誠懇、具建設性的 WhatsApp 訊息發送給學生家長。
 
 【核心溝通原則與管理層要求】（必須嚴格遵守）：
@@ -1871,6 +1894,7 @@ ${subjectReferenceGuide}
 
 請直接輸出最終可以複製發送的 WhatsApp 訊息內容，不要包含任何額外的開場白或解釋文字。`;
 
+                    // 組合 User Prompt
                     userPromptText = `請根據以下提供的資料與錄音，生成給家長的 WhatsApp 試後跟進訊息：\n\n【導師手動填寫的資料（空白代表未填寫）】：\n`;
                     userPromptText += `- 導師名稱：${metadata.tutorName || '（未填寫，請從錄音分析）'}\n`;
                     userPromptText += `- 學生名稱：${metadata.studentName || '（未填寫，請從錄音分析，若無則隱藏此欄）'}\n`;
@@ -1885,6 +1909,7 @@ ${subjectReferenceGuide}
                     }
                 }
 
+                // 組裝 API Contents
                 const parts = [{ text: userPromptText }];
                 if (audioBlob) {
                     const base64Audio = await blobToBase64(audioBlob);
@@ -1896,6 +1921,7 @@ ${subjectReferenceGuide}
                     });
                 }
 
+                // 取得 API Key (優先使用自訂輸入的 Key，否則使用環境變數)
                 const apiKey = customApiKeyInput.value.trim() || (typeof __api_key !== 'undefined' ? __api_key : '');
                 const modelName = 'gemini-3-flash-preview';
                 const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${encodeURIComponent(apiKey)}`;
@@ -1937,6 +1963,7 @@ ${subjectReferenceGuide}
                     throw new Error('AI 未能回傳有效文字內容，請重試。');
                 }
 
+                // 顯示生成結果
                 outputMessage.value = generatedText.trim();
                 resultSection.classList.remove('hidden');
                 resultSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -1951,6 +1978,7 @@ ${subjectReferenceGuide}
             }
         });
 
+        // 一鍵複製訊息
         copyBtn.addEventListener('click', () => {
             const text = outputMessage.value;
             if (!text) return;
@@ -1966,6 +1994,7 @@ ${subjectReferenceGuide}
             window.getSelection().removeAllRanges();
         });
 
+        // 直接開啟 WhatsApp 傳送
         whatsappShareBtn.addEventListener('click', () => {
             const text = outputMessage.value.trim();
             if (!text) return;
