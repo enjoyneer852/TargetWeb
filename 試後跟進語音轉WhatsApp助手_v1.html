@@ -104,7 +104,7 @@
                 </button>
             </div>
 
-            <!-- 學生名冊快速套用列 (自動同步 Google Spreadsheet 並支援年級/學校/姓名三層聯動篩選) -->
+            <!-- 學生名冊快速套用列 (自動同步 Google Spreadsheet 並支援導師/班別/學生三層聯動篩選) -->
             <div class="bg-brand-50/70 border border-brand-200/80 rounded-xl p-3.5 mb-4 space-y-2.5">
                 <div class="flex flex-wrap items-center justify-between gap-2">
                     <span class="text-xs font-bold text-brand-800 flex items-center gap-1.5">
@@ -337,9 +337,9 @@
                     <span id="recIndicatorDot" class="w-3 h-3 rounded-full bg-slate-300 transition-colors"></span>
                     <div id="timerDisplay" class="font-mono text-3xl font-bold text-slate-700 tracking-wider">00:00</div>
                 </div>
-                <p id="recordInstruction" class="text-xs text-slate-500 font-medium mb-4 text-center">點擊「開始錄音」，中途可隨時暫停，確認無誤後按「完成錄音」</p>
+                <p id="recordInstruction" class="text-xs text-slate-500 font-medium mb-4 text-center">點擊「開始錄音」直接錄製，或點擊「上載錄音 (.wav)」匯入已有音訊檔</p>
 
-                <!-- 三段式防誤觸按鈕列 -->
+                <!-- 三段式防誤觸按鈕列 + 上載錄音按鈕 -->
                 <div class="flex flex-wrap items-center justify-center gap-3 w-full max-w-md">
                     <!-- 開始 / 繼續錄音按鈕 -->
                     <button id="startRecordBtn" type="button" class="flex-1 min-w-[125px] py-3 px-4 rounded-xl bg-brand-600 hover:bg-brand-700 active:scale-95 text-white font-bold text-sm shadow-md flex items-center justify-center gap-2 transition-all focus:outline-none">
@@ -358,14 +358,28 @@
                         <i data-lucide="check-circle-2" class="w-4 h-4"></i>
                         <span>完成錄音</span>
                     </button>
+
+                    <!-- 上載錄音 (.wav) 按鈕 -->
+                    <label id="uploadAudioLabel" for="uploadAudioInput" class="flex-1 min-w-[135px] py-3 px-4 rounded-xl bg-white hover:bg-brand-50 active:scale-95 text-brand-700 border border-brand-300 font-bold text-sm shadow-sm flex items-center justify-center gap-2 transition-all cursor-pointer select-none">
+                        <i data-lucide="upload" class="w-4 h-4"></i>
+                        <span>上載錄音 (.wav)</span>
+                    </label>
+                    <input type="file" id="uploadAudioInput" accept=".wav,audio/wav,audio/x-wav" class="hidden">
                 </div>
 
-                <!-- 錄音完成後的播放器與重錄按鈕 -->
+                <!-- 錄音完成 / 上載後的播放器與下載、重錄按鈕 -->
                 <div id="audioPreviewBox" class="hidden w-full max-w-md px-2 mt-4 pt-4 border-t border-slate-200 flex flex-col items-center gap-3">
+                    <div id="uploadedFileBadge" class="hidden text-xs font-medium text-brand-800 bg-brand-100/80 px-3 py-1 rounded-full flex items-center gap-1.5 max-w-full truncate">
+                        <i data-lucide="file-audio" class="w-3.5 h-3.5 shrink-0"></i>
+                        <span id="uploadedFileName" class="truncate"></span>
+                    </div>
                     <audio id="audioPlayer" controls class="w-full h-10 rounded-lg"></audio>
-                    <div class="flex items-center gap-2">
+                    <div class="flex flex-wrap items-center justify-center gap-2">
+                        <button id="downloadAudioBtn" type="button" class="text-xs font-semibold text-brand-700 bg-brand-50 hover:bg-brand-100 px-3 py-1.5 rounded-lg border border-brand-200 flex items-center gap-1 transition">
+                            <i data-lucide="download" class="w-3.5 h-3.5"></i> 下載錄音 (.wav)
+                        </button>
                         <button id="reRecordBtn" type="button" class="text-xs font-semibold text-red-600 hover:bg-red-50 px-3 py-1.5 rounded-lg border border-red-200 flex items-center gap-1 transition">
-                            <i data-lucide="trash-2" class="w-3.5 h-3.5"></i> 刪除並重新錄音
+                            <i data-lucide="trash-2" class="w-3.5 h-3.5"></i> 刪除音訊
                         </button>
                     </div>
                 </div>
@@ -388,21 +402,22 @@
             </div>
         </section>
 
-        <!-- 步驟 3：AI 生成結果區 -->
-        <section id="resultSection" class="hidden bg-white rounded-2xl shadow-md border border-emerald-200 overflow-hidden transition-all">
-            <div class="bg-emerald-600 text-white px-5 py-3.5 flex items-center justify-between">
+        <!-- 步驟 3：AI 生成結果 / 手動輸入區 (長期顯示) -->
+        <section id="resultSection" class="bg-white rounded-2xl shadow-md border border-emerald-200 overflow-hidden transition-all">
+            <div class="bg-emerald-600 text-white px-5 py-3.5 flex items-center justify-between gap-2">
                 <div class="flex items-center gap-2">
+                    <span class="bg-white/20 text-white font-bold text-xs w-6 h-6 rounded-full flex items-center justify-center">3</span>
                     <i data-lucide="message-circle" class="w-5 h-5"></i>
                     <h2 class="font-bold text-base">WhatsApp 家長跟進訊息預覽</h2>
                 </div>
-                <span class="text-xs bg-emerald-700/80 px-2.5 py-1 rounded-full">可直接修改文字</span>
+                <span class="text-xs bg-emerald-700/80 px-2.5 py-1 rounded-full shrink-0">可直接修改或手動輸入</span>
             </div>
 
             <div class="p-5 space-y-4">
                 <!-- 模擬 WhatsApp 氣泡背景框 -->
                 <div class="bg-[#EFEAE2] p-4 rounded-2xl border border-stone-200 relative">
                     <div class="bg-[#D9FDD3] text-slate-800 rounded-2xl rounded-tr-none p-4 shadow-sm border border-emerald-200/60">
-                        <textarea id="outputMessage" rows="16" class="w-full bg-transparent text-sm leading-relaxed focus:outline-none resize-y font-sans text-slate-800"></textarea>
+                        <textarea id="outputMessage" rows="16" placeholder="AI 分析錄音後會在此自動生成訊息；您亦可直接在此手動輸入或修改 WhatsApp 跟進內容..." class="w-full bg-transparent text-sm leading-relaxed focus:outline-none resize-y font-sans text-slate-800 placeholder:text-slate-500/70"></textarea>
                         <div class="text-right mt-1">
                             <span class="text-[11px] text-slate-500">目標星級教育中心 • 準備發送 ✓✓</span>
                         </div>
@@ -503,11 +518,16 @@
         const startRecordText = document.getElementById('startRecordText');
         const pauseRecordBtn = document.getElementById('pauseRecordBtn');
         const finishRecordBtn = document.getElementById('finishRecordBtn');
+        const uploadAudioLabel = document.getElementById('uploadAudioLabel');
+        const uploadAudioInput = document.getElementById('uploadAudioInput');
+        const uploadedFileBadge = document.getElementById('uploadedFileBadge');
+        const uploadedFileName = document.getElementById('uploadedFileName');
         const timerDisplay = document.getElementById('timerDisplay');
         const recordInstruction = document.getElementById('recordInstruction');
         const recordingStatusBadge = document.getElementById('recordingStatusBadge');
         const audioPreviewBox = document.getElementById('audioPreviewBox');
         const audioPlayer = document.getElementById('audioPlayer');
+        const downloadAudioBtn = document.getElementById('downloadAudioBtn');
         const reRecordBtn = document.getElementById('reRecordBtn');
         const extraNotesInput = document.getElementById('extraNotes');
         const generateBtn = document.getElementById('generateBtn');
@@ -1418,6 +1438,7 @@
                 // UI 切換為錄音中
                 recIndicatorDot.className = 'w-3 h-3 rounded-full bg-red-500 animate-ping';
                 startRecordBtn.classList.add('hidden');
+                uploadAudioLabel.classList.add('hidden');
                 pauseRecordBtn.classList.remove('hidden');
                 finishRecordBtn.classList.remove('hidden');
                 recordInstruction.textContent = '正在接力錄音中... 可按「暫停」稍作停頓，或按「完成錄音」結束';
@@ -1463,15 +1484,17 @@
                 secondsElapsed = 0;
                 timerDisplay.textContent = '00:00';
 
-                // UI 切換為錄音中（隱藏開始按鈕，顯示「暫停」與「完成錄音」獨立按鈕）
+                // UI 切換為錄音中（隱藏開始與上載按鈕，顯示「暫停」與「完成錄音」獨立按鈕）
                 recIndicatorDot.className = 'w-3 h-3 rounded-full bg-red-500 animate-ping';
                 startRecordBtn.classList.add('hidden');
+                uploadAudioLabel.classList.add('hidden');
                 pauseRecordBtn.classList.remove('hidden');
                 finishRecordBtn.classList.remove('hidden');
                 recordInstruction.textContent = '正在錄音中... 可按「暫停」整理思緒，或按「完成錄音」結束';
                 recordingStatusBadge.textContent = '錄音中';
                 recordingStatusBadge.className = 'text-xs font-medium px-2.5 py-1 rounded-full bg-red-100 text-red-700 animate-pulse';
                 audioPreviewBox.classList.add('hidden');
+                uploadedFileBadge.classList.add('hidden');
 
                 timerInterval = setInterval(() => {
                     secondsElapsed++;
@@ -1535,6 +1558,7 @@
 
             if (merged.length > 0) {
                 audioBlob = encodeWAV(merged, nativeSampleRate, sampleRate);
+                audioMimeType = 'audio/wav';
                 const audioUrl = URL.createObjectURL(audioBlob);
                 audioPlayer.src = audioUrl;
                 audioPreviewBox.classList.remove('hidden');
@@ -1544,9 +1568,11 @@
             recIndicatorDot.className = 'w-3 h-3 rounded-full bg-emerald-500';
             startRecordText.textContent = '重新錄音';
             startRecordBtn.classList.remove('hidden');
+            uploadAudioLabel.classList.remove('hidden');
             pauseRecordBtn.classList.add('hidden');
             finishRecordBtn.classList.add('hidden');
-            recordInstruction.textContent = '錄音已完成，可試聽確認，或點擊「重新錄音」覆蓋';
+            uploadedFileBadge.classList.add('hidden');
+            recordInstruction.textContent = '錄音已完成，可試聽確認、下載存檔，或點擊「重新錄音」/「上載錄音」';
             recordingStatusBadge.textContent = '錄音完成';
             recordingStatusBadge.className = 'text-xs font-medium px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-700';
         }
@@ -1556,18 +1582,95 @@
         pauseRecordBtn.addEventListener('click', pauseRecording);
         finishRecordBtn.addEventListener('click', finishRecording);
 
-        // 刪除並重新錄音
+        // 上載本機 .wav 錄音檔案
+        uploadAudioInput.addEventListener('change', (e) => {
+            const file = e.target.files && e.target.files[0];
+            if (!file) return;
+
+            const isWav = file.name.toLowerCase().endsWith('.wav') || file.type === 'audio/wav' || file.type === 'audio/x-wav';
+            if (!isWav) {
+                showToast('請選擇 .wav 格式的錄音檔案。', 'error');
+                uploadAudioInput.value = '';
+                return;
+            }
+
+            if (isRecording) {
+                finishRecording();
+            }
+
+            audioBlob = file;
+            audioMimeType = 'audio/wav';
+            const audioUrl = URL.createObjectURL(file);
+            audioPlayer.src = audioUrl;
+
+            // 讀取音訊時長並更新計時顯示
+            audioPlayer.onloadedmetadata = () => {
+                if (isFinite(audioPlayer.duration) && audioPlayer.duration > 0) {
+                    timerDisplay.textContent = formatTime(Math.round(audioPlayer.duration));
+                }
+            };
+
+            uploadedFileName.textContent = `已上載：${file.name}`;
+            uploadedFileBadge.classList.remove('hidden');
+            audioPreviewBox.classList.remove('hidden');
+
+            recIndicatorDot.className = 'w-3 h-3 rounded-full bg-emerald-500';
+            startRecordText.textContent = '改為直接錄音';
+            startRecordBtn.classList.remove('hidden');
+            uploadAudioLabel.classList.remove('hidden');
+            pauseRecordBtn.classList.add('hidden');
+            finishRecordBtn.classList.add('hidden');
+            recordInstruction.textContent = '已載入上載的 .wav 錄音檔，可試聽確認或直接按下方按鈕進行 AI 分析';
+            recordingStatusBadge.textContent = '已上載錄音';
+            recordingStatusBadge.className = 'text-xs font-medium px-2.5 py-1 rounded-full bg-brand-100 text-brand-700';
+
+            showToast(`已成功載入錄音檔：${file.name}`, 'success');
+            uploadAudioInput.value = '';
+        });
+
+        // 下載已錄製或上載的 WAV 音訊檔
+        downloadAudioBtn.addEventListener('click', () => {
+            if (!audioBlob) {
+                showToast('目前沒有可下載的錄音檔案。', 'error');
+                return;
+            }
+
+            const dateStr = (dailyDateInput.value || getTodayDateString()).replace(/-/g, '');
+            const studentStr = studentNameInput.value.trim().replace(/[\\/:*?"<>|]/g, '_');
+            const subjectStr = subjectNameInput.value.trim().replace(/[\\/:*?"<>|]/g, '_');
+            const modeStr = currentMode === 'daily' ? '日常課堂評語' : '試後跟進';
+
+            const nameParts = [dateStr, studentStr, subjectStr, modeStr].filter(Boolean);
+            const fileName = `${nameParts.join('_')}.wav`;
+
+            const url = URL.createObjectURL(audioBlob);
+            const a = document.createElement('a');
+            a.style.display = 'none';
+            a.href = url;
+            a.download = fileName;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            setTimeout(() => URL.revokeObjectURL(url), 1000);
+
+            showToast(`已下載錄音檔案：${fileName}`, 'success');
+        });
+
+        // 刪除音訊並重置狀態
         reRecordBtn.addEventListener('click', () => {
             audioBlob = null;
             audioPlayer.src = '';
+            uploadAudioInput.value = '';
+            uploadedFileBadge.classList.add('hidden');
             audioPreviewBox.classList.add('hidden');
             timerDisplay.textContent = '00:00';
             recIndicatorDot.className = 'w-3 h-3 rounded-full bg-slate-300';
             startRecordText.textContent = '開始錄音';
             startRecordBtn.classList.remove('hidden');
+            uploadAudioLabel.classList.remove('hidden');
             pauseRecordBtn.classList.add('hidden');
             finishRecordBtn.classList.add('hidden');
-            recordInstruction.textContent = '點擊「開始錄音」，中途可隨時暫停，確認無誤後按「完成錄音」';
+            recordInstruction.textContent = '點擊「開始錄音」或「上載錄音 (.wav)」，確認無誤後即可交由 AI 分析';
             recordingStatusBadge.textContent = '準備就緒';
             recordingStatusBadge.className = 'text-xs font-medium px-2.5 py-1 rounded-full bg-slate-100 text-slate-500';
         });
@@ -1593,7 +1696,7 @@
 
             const extraNotes = extraNotesInput.value.trim();
             if (!audioBlob && !extraNotes) {
-                showToast('請先錄製語音，或在文字補充欄輸入內容再生成訊息。', 'error');
+                showToast('請先錄製或上載語音，或在文字補充欄輸入內容再生成訊息。', 'error');
                 return;
             }
 
@@ -1921,36 +2024,61 @@ ${subjectReferenceGuide}
                     });
                 }
 
-                // 取得 API Key (優先使用自訂輸入的 Key，否則使用環境變數)
+                // 取得 API Key (優先使用自訂輸入的 Key，否則使用環境變數或系統預覽通道)
                 const apiKey = customApiKeyInput.value.trim() || (typeof __api_key !== 'undefined' ? __api_key : '');
-                const modelName = 'gemini-3-flash-preview';
-                const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${encodeURIComponent(apiKey)}`;
 
-                const response = await fetch(endpoint, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({
-                        systemInstruction: {
-                            parts: [{ text: systemPrompt }]
-                        },
-                        contents: [{
-                            role: 'user',
-                            parts: parts
-                        }],
-                        generationConfig: {
-                            temperature: 0.4
-                        }
-                    })
-                });
+                // 優先嘗試 gemini-3-flash-preview，若因權限或版本問題失敗則自動切換至最新的 gemini-3.5-flash-lite / gemini-3.5-flash
+                const modelsToTry = ['gemini-3-flash-preview', 'gemini-3.5-flash-lite', 'gemini-3.5-flash'];
+                let response = null;
+                let data = null;
 
-                const data = await response.json();
+                for (let i = 0; i < modelsToTry.length; i++) {
+                    const modelName = modelsToTry[i];
+                    const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${encodeURIComponent(apiKey)}`;
+
+                    response = await fetch(endpoint, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            systemInstruction: {
+                                parts: [{ text: systemPrompt }]
+                            },
+                            contents: [{
+                                role: 'user',
+                                parts: parts
+                            }],
+                            generationConfig: {
+                                temperature: 0.4
+                            }
+                        })
+                    });
+
+                    data = await response.json();
+
+                    if (response.ok) {
+                        break;
+                    }
+
+                    const errMsgLower = (data?.error?.message || '').toLowerCase();
+                    const isRetryableModelIssue = response.status === 403 || response.status === 404 ||
+                        errMsgLower.includes('permission') || errMsgLower.includes('not found') || errMsgLower.includes('no longer available');
+
+                    if (isRetryableModelIssue && i < modelsToTry.length - 1) {
+                        continue;
+                    }
+                    break;
+                }
 
                 if (!response.ok) {
                     const errMsg = data?.error?.message || `HTTP ${response.status}`;
                     if (errMsg.includes('User location is not supported')) {
-                        throw new Error('地區限制 (User location is not supported)：請開啟 VPN 連線至台灣/新加坡/日本，或清空自訂 API Key 使用系統連線。');
+                        throw new Error('地區限制 (User location is not supported)：請開啟 VPN 連線至台灣/新加坡/日本，或檢查您的 API Key 設定。');
+                    } else if (response.status === 403 || errMsg.toLowerCase().includes('permission')) {
+                        apiSection.classList.remove('hidden');
+                        throw new Error('API 權限不足 (The caller does not have permission)：請點擊上方「API 設定」輸入有效的個人 Google Gemini API Key，並確認已啟用 Generative Language API。');
                     } else if (response.status === 400 && errMsg.toLowerCase().includes('api key')) {
-                        throw new Error('API Key 無效，請點擊右上角「API 設定」檢查並重新輸入。');
+                        apiSection.classList.remove('hidden');
+                        throw new Error('API Key 無效，請點擊上方「API 設定」檢查並重新輸入。');
                     } else if (response.status === 429) {
                         throw new Error('請求次數已達上限 (429)，請稍候約 30 秒再試。');
                     } else {
@@ -1981,7 +2109,11 @@ ${subjectReferenceGuide}
         // 一鍵複製訊息
         copyBtn.addEventListener('click', () => {
             const text = outputMessage.value;
-            if (!text) return;
+            if (!text.trim()) {
+                showToast('訊息內容為空，請先輸入或生成 WhatsApp 訊息。', 'error');
+                outputMessage.focus();
+                return;
+            }
 
             outputMessage.select();
             outputMessage.setSelectionRange(0, 99999);
@@ -1997,7 +2129,11 @@ ${subjectReferenceGuide}
         // 直接開啟 WhatsApp 傳送
         whatsappShareBtn.addEventListener('click', () => {
             const text = outputMessage.value.trim();
-            if (!text) return;
+            if (!text) {
+                showToast('訊息內容為空，請先輸入或生成 WhatsApp 訊息。', 'error');
+                outputMessage.focus();
+                return;
+            }
             const waUrl = `https://api.whatsapp.com/send?text=${encodeURIComponent(text)}`;
             window.open(waUrl, '_blank');
         });
