@@ -539,6 +539,91 @@
         const loadingOverlay = document.getElementById('loadingOverlay');
         const toastContainer = document.getElementById('toastContainer');
 
+        // 追蹤步驟 3 訊息狀態：'template' (由基本資料自動同步的範本) | 'ai' (已由 AI 生成)
+        let previewMessageSource = 'template';
+        let lastAutoHeaderBlock = '';
+
+        // 根據目前模式與步驟 1 欄位組合 WhatsApp 基礎資料標頭區塊
+        function buildBasicInfoPreviewHeader() {
+            const tutor = tutorNameInput.value.trim();
+            const student = studentNameInput.value.trim();
+            const school = schoolNameInput.value.trim();
+            const grade = gradeLevelInput.value.trim();
+            const subject = subjectNameInput.value.trim();
+            const score = scoreInput.value.trim();
+            const examMonth = examMonthInput.value.trim();
+            const dailyDate = dailyDateInput.value.trim() || getTodayDateString();
+            const focus = ratingFocusInput.value.trim();
+            const initiative = ratingInitiativeInput.value.trim();
+            const comprehension = ratingComprehensionInput.value.trim();
+
+            const lines = [];
+
+            if (currentMode === 'daily') {
+                lines.push('*～🌟日常課堂學習表現跟進🌟～*');
+                if (dailyDate) lines.push(`*日期：* ${dailyDate}`);
+                if (student) lines.push(`*學生：* ${student}`);
+                if (school) lines.push(`*學校：* ${school}`);
+                if (grade) lines.push(`*年級：* ${grade}`);
+                if (subject) lines.push(`*科目：* ${subject}`);
+                if (tutor) lines.push(`*導師：* ${tutor}`);
+
+                const ratings = [];
+                if (focus) ratings.push(`• 專注度：${focus}/10`);
+                if (initiative) ratings.push(`• 主動性：${initiative}/10`);
+                if (comprehension) ratings.push(`• 理解能力：${comprehension}/10`);
+
+                if (ratings.length > 0) {
+                    lines.push('');
+                    lines.push('*📊 近期學習表現評分（10分滿分）：*');
+                    lines.push(...ratings);
+                }
+            } else {
+                const titlePrefix = examMonth ? `${examMonth} ` : '';
+                lines.push(`*～🎯 ${titlePrefix}試卷跟進🎯～*`);
+                if (student) lines.push(`*學生：* ${student}`);
+                if (school) lines.push(`*學校：* ${school}`);
+                if (grade) lines.push(`*年級：* ${grade}`);
+                if (subject) lines.push(`*科目：* ${subject}`);
+                if (score) lines.push(`*分數：* ${score}`);
+                if (tutor) lines.push(`*導師：* ${tutor}`);
+            }
+
+            return lines.join('\n');
+        }
+
+        // 將步驟 1 基本資料即時同步至步驟 3 WhatsApp 預覽區（並保留導師在下方手動輸入的評語內容）
+        function syncBasicInfoToPreview(forceReset = false) {
+            if (previewMessageSource === 'ai' && !forceReset) {
+                return;
+            }
+
+            const newHeader = buildBasicInfoPreviewHeader();
+            const currentText = outputMessage.value;
+
+            if (forceReset || !currentText.trim()) {
+                outputMessage.value = `${newHeader}\n\n`;
+                lastAutoHeaderBlock = newHeader;
+                previewMessageSource = 'template';
+                return;
+            }
+
+            // 若預覽框開頭仍為上一次自動產生的基礎資料區塊，則精準替換該區塊並保留下方手動撰寫的評語
+            if (lastAutoHeaderBlock && currentText.startsWith(lastAutoHeaderBlock)) {
+                const userBody = currentText.slice(lastAutoHeaderBlock.length);
+                outputMessage.value = newHeader + userBody;
+                lastAutoHeaderBlock = newHeader;
+            } else if (/^\*～[🌟🎯]/.test(currentText.trim())) {
+                // 若導師微調過標頭行，尋找第一個雙換行分隔點只更新上方基礎資料
+                const splitIdx = currentText.indexOf('\n\n');
+                if (splitIdx !== -1) {
+                    const userBody = currentText.slice(splitIdx);
+                    outputMessage.value = newHeader + userBody;
+                    lastAutoHeaderBlock = newHeader;
+                }
+            }
+        }
+
         // 學生名冊 DOM 與狀態
         const sheetSyncBadge = document.getElementById('sheetSyncBadge');
         const resetRosterFilterBtn = document.getElementById('resetRosterFilterBtn');
@@ -1024,6 +1109,7 @@
                 const infoParts = [chosenTeacher, item.name, item.school, item.grade, inferredSubj].filter(Boolean);
                 showToast(`已自動填入：${infoParts.join(' • ')}`, 'success');
             }
+            syncBasicInfoToPreview();
         }
 
         // 透過 JSONP (<script>) 繞過瀏覽器 CORS 限制讀取 Google Spreadsheet 資料
@@ -1196,9 +1282,23 @@
             }
             populateClassFilterOptions(false);
             renderRosterDropdown(false);
+            syncBasicInfoToPreview();
             if (chosenTeacher && rosterClassFilter.options.length > 1) {
                 rosterClassFilter.focus();
             }
+        });
+
+        rosterClassFilter.addEventListener('change', () => {
+            const activeClass = rosterClassFilter.value;
+            const inferredSubj = inferSubjectFromClassName(activeClass);
+            if (inferredSubj) {
+                const subjOpt = Array.from(subjectNameInput.options).find(opt => opt.value === inferredSubj && !opt.disabled);
+                if (subjOpt) {
+                    subjectNameInput.value = inferredSubj;
+                }
+            }
+            renderRosterDropdown(true);
+            syncBasicInfoToPreview();
         });
 
         rosterClassFilter.addEventListener('change', () => {
@@ -1243,6 +1343,9 @@
                 dailyDateInput.value = getTodayDateString();
             }
 
+            // 初始化同步基本資料到步驟 3 預覽框
+            syncBasicInfoToPreview(true);
+
             // 自動嘗試同步 Google Spreadsheet 學生名冊
             fetchGoogleSheetRoster(false);
         });
@@ -1253,6 +1356,26 @@
             if (name) {
                 localStorage.setItem('tsec_tutor_name', name);
             }
+            syncBasicInfoToPreview();
+        });
+
+        // 監聽步驟 1 所有基本資料欄位的即時輸入與變更，同步更新步驟 3 預覽
+        [
+            tutorNameInput,
+            studentNameInput,
+            schoolNameInput,
+            gradeLevelInput,
+            subjectNameInput,
+            scoreInput,
+            examMonthInput,
+            dailyDateInput,
+            ratingFocusInput,
+            ratingInitiativeInput,
+            ratingComprehensionInput
+        ].forEach(el => {
+            if (!el) return;
+            el.addEventListener('input', () => syncBasicInfoToPreview());
+            el.addEventListener('change', () => syncBasicInfoToPreview());
         });
 
         // 模式切換邏輯
@@ -1312,6 +1435,7 @@
                 extraNotesLabel.innerHTML = '文字補充 <span class="font-normal text-slate-400">(選填：如不方便錄音，或想補充課堂具體觀察，可直接在此輸入)</span>';
                 extraNotesInput.placeholder = '例：今日上堂好專心，主動舉手答問題，字體比上次工整咗好多，返屋企記得溫習新學嘅生字...';
             }
+            syncBasicInfoToPreview();
         }
 
         modeExamBtn.addEventListener('click', () => switchMode('exam'));
@@ -1335,6 +1459,8 @@
             ratingFocusInput.value = '';
             ratingInitiativeInput.value = '';
             ratingComprehensionInput.value = '';
+            previewMessageSource = 'template';
+            syncBasicInfoToPreview(true);
             showToast(currentMode === 'exam' ? '已清空學生與考試資料' : '已清空學生資料與能力評分（日期已重設為今日）', 'info');
         });
 
@@ -2091,7 +2217,8 @@ ${subjectReferenceGuide}
                     throw new Error('AI 未能回傳有效文字內容，請重試。');
                 }
 
-                // 顯示生成結果
+                // 顯示生成結果（標記為 AI 生成模式，避免後續誤覆蓋完整報告）
+                previewMessageSource = 'ai';
                 outputMessage.value = generatedText.trim();
                 resultSection.classList.remove('hidden');
                 resultSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
