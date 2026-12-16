@@ -82,13 +82,13 @@
 
         <!-- 模式切換分頁列 -->
         <div class="bg-slate-200/80 p-1.5 rounded-2xl grid grid-cols-2 gap-1.5 shadow-inner">
-            <button id="modeExamBtn" type="button" class="py-2.5 px-3 rounded-xl font-bold text-sm flex items-center justify-center gap-2 transition-all bg-white text-brand-700 shadow-sm">
-                <i data-lucide="file-check-2" class="w-4 h-4"></i>
-                <span>試後跟進助手</span>
-            </button>
-            <button id="modeDailyBtn" type="button" class="py-2.5 px-3 rounded-xl font-bold text-sm flex items-center justify-center gap-2 transition-all text-slate-600 hover:text-slate-800">
+            <button id="modeDailyBtn" type="button" class="py-2.5 px-3 rounded-xl font-bold text-sm flex items-center justify-center gap-2 transition-all bg-white text-brand-700 shadow-sm">
                 <i data-lucide="sparkles" class="w-4 h-4"></i>
                 <span>日常課堂學習評語</span>
+            </button>
+            <button id="modeExamBtn" type="button" class="py-2.5 px-3 rounded-xl font-bold text-sm flex items-center justify-center gap-2 transition-all text-slate-600 hover:text-slate-800">
+                <i data-lucide="file-check-2" class="w-4 h-4"></i>
+                <span>試後跟進助手</span>
             </button>
         </div>
 
@@ -464,7 +464,7 @@
         lucide.createIcons();
 
         // 狀態變數 (使用 AudioContext 錄製標準 WAV，確保 100% 跨裝置與 Gemini API 相容)
-        let currentMode = 'exam'; // 'exam' (試後跟進) | 'daily' (日常課堂學習評語)
+        let currentMode = 'daily'; // 'exam' (試後跟進) | 'daily' (日常課堂學習評語)
         let audioContext = null;
         let mediaStream = null;
         let scriptProcessor = null;
@@ -1343,8 +1343,8 @@
                 dailyDateInput.value = getTodayDateString();
             }
 
-            // 初始化同步基本資料到步驟 3 預覽框
-            syncBasicInfoToPreview(true);
+            // 預設開啟日常課堂學習評語模式，並同步基本資料到步驟 3 預覽框
+            switchMode('daily');
 
             // 自動嘗試同步 Google Spreadsheet 學生名冊
             fetchGoogleSheetRoster(false);
