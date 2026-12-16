@@ -337,7 +337,7 @@
                     <span id="recIndicatorDot" class="w-3 h-3 rounded-full bg-slate-300 transition-colors"></span>
                     <div id="timerDisplay" class="font-mono text-3xl font-bold text-slate-700 tracking-wider">00:00</div>
                 </div>
-                <p id="recordInstruction" class="text-xs text-slate-500 font-medium mb-4 text-center">點擊「開始錄音」直接錄製，或點擊「上載錄音 (.wav)」匯入已有音訊檔</p>
+                <p id="recordInstruction" class="text-xs text-slate-500 font-medium mb-4 text-center">點擊「開始錄音」直接錄製，或點擊「上載錄音 (.wav/.mp3/.m4a)」匯入已有音訊檔</p>
 
                 <!-- 三段式防誤觸按鈕列 + 上載錄音按鈕 -->
                 <div class="flex flex-wrap items-center justify-center gap-3 w-full max-w-md">
@@ -362,9 +362,9 @@
                     <!-- 上載錄音 (.wav) 按鈕 -->
                     <label id="uploadAudioLabel" for="uploadAudioInput" class="flex-1 min-w-[135px] py-3 px-4 rounded-xl bg-white hover:bg-brand-50 active:scale-95 text-brand-700 border border-brand-300 font-bold text-sm shadow-sm flex items-center justify-center gap-2 transition-all cursor-pointer select-none">
                         <i data-lucide="upload" class="w-4 h-4"></i>
-                        <span>上載錄音 (.wav)</span>
+                        <span>上載錄音 (.wav/.mp3/.m4a)</span>
                     </label>
-                    <input type="file" id="uploadAudioInput" accept=".wav,audio/wav,audio/x-wav" class="hidden">
+                    <input type="file" id="uploadAudioInput" accept=".wav,.mp3,.m4a,audio/wav,audio/x-wav,audio/mpeg,audio/mp3,audio/mp4,audio/x-m4a" class="hidden">
                 </div>
 
                 <!-- 錄音完成 / 上載後的播放器與下載、重錄按鈕 -->
@@ -1713,9 +1713,12 @@
             const file = e.target.files && e.target.files[0];
             if (!file) return;
 
-            const isWav = file.name.toLowerCase().endsWith('.wav') || file.type === 'audio/wav' || file.type === 'audio/x-wav';
-            if (!isWav) {
-                showToast('請選擇 .wav 格式的錄音檔案。', 'error');
+            const lowerName = file.name.toLowerCase();
+            const isWav = lowerName.endsWith('.wav') || file.type === 'audio/wav' || file.type === 'audio/x-wav';
+            const isMp3 = lowerName.endsWith('.mp3') || file.type === 'audio/mpeg' || file.type === 'audio/mp3';
+            const isM4a = lowerName.endsWith('.m4a') || file.type === 'audio/mp4' || file.type === 'audio/x-m4a';
+            if (!isWav && !isMp3 && !isM4a) {
+                showToast('請選擇 .wav、.mp3 或 .m4a 格式的錄音檔案。', 'error');
                 uploadAudioInput.value = '';
                 return;
             }
@@ -1725,7 +1728,7 @@
             }
 
             audioBlob = file;
-            audioMimeType = 'audio/wav';
+            audioMimeType = isMp3 ? 'audio/mpeg' : (isM4a ? 'audio/mp4' : 'audio/wav');
             const audioUrl = URL.createObjectURL(file);
             audioPlayer.src = audioUrl;
 
@@ -1746,7 +1749,7 @@
             uploadAudioLabel.classList.remove('hidden');
             pauseRecordBtn.classList.add('hidden');
             finishRecordBtn.classList.add('hidden');
-            recordInstruction.textContent = '已載入上載的 .wav 錄音檔，可試聽確認或直接按下方按鈕進行 AI 分析';
+            recordInstruction.textContent = '已載入上載的錄音檔，可試聽確認或直接按下方按鈕進行 AI 分析';
             recordingStatusBadge.textContent = '已上載錄音';
             recordingStatusBadge.className = 'text-xs font-medium px-2.5 py-1 rounded-full bg-brand-100 text-brand-700';
 
@@ -1767,7 +1770,8 @@
             const modeStr = currentMode === 'daily' ? '日常課堂評語' : '試後跟進';
 
             const nameParts = [dateStr, studentStr, subjectStr, modeStr].filter(Boolean);
-            const fileName = `${nameParts.join('_')}.wav`;
+            const ext = audioMimeType === 'audio/mpeg' ? 'mp3' : (audioMimeType === 'audio/mp4' ? 'm4a' : 'wav');
+            const fileName = `${nameParts.join('_')}.${ext}`;
 
             const url = URL.createObjectURL(audioBlob);
             const a = document.createElement('a');
@@ -1796,7 +1800,7 @@
             uploadAudioLabel.classList.remove('hidden');
             pauseRecordBtn.classList.add('hidden');
             finishRecordBtn.classList.add('hidden');
-            recordInstruction.textContent = '點擊「開始錄音」或「上載錄音 (.wav)」，確認無誤後即可交由 AI 分析';
+            recordInstruction.textContent = '點擊「開始錄音」或「上載錄音 (.wav/.mp3/.m4a)」，確認無誤後即可交由 AI 分析';
             recordingStatusBadge.textContent = '準備就緒';
             recordingStatusBadge.className = 'text-xs font-medium px-2.5 py-1 rounded-full bg-slate-100 text-slate-500';
         });
